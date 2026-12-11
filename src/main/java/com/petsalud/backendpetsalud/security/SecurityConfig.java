@@ -2,6 +2,7 @@ package com.petsalud.backendpetsalud.security;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.annotation.Order;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
@@ -27,7 +28,28 @@ public class SecurityConfig {
         this.handlers = handlers;
     }
 
+    /**
+     * Cadena para la documentación (Swagger UI y /v3/api-docs): acceso público y una política CSP
+     * que permite los scripts y estilos propios de Swagger UI, sin relajar la de la API.
+     */
     @Bean
+    @Order(1)
+    public SecurityFilterChain documentacionFilterChain(HttpSecurity http) throws Exception {
+        http
+                .securityMatcher("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs", "/v3/api-docs/**")
+                .csrf(AbstractHttpConfigurer::disable)
+                .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .authorizeHttpRequests(auth -> auth.anyRequest().permitAll())
+                .headers(h -> h
+                        .contentSecurityPolicy(csp -> csp.policyDirectives(
+                                "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'"))
+                        .frameOptions(f -> f.deny())
+                        .contentTypeOptions(c -> {}));
+        return http.build();
+    }
+
+    @Bean
+    @Order(2)
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
                 // API stateless: la identidad viaja en el header Authorization (no en cookies),

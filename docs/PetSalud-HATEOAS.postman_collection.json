@@ -1,0 +1,917 @@
+{
+  "info": {
+    "name": "PetSalud - OpenAPI y HATEOAS",
+    "description": "Ejecutar las carpetas en orden con el Collection Runner. Requiere el backend en http://localhost:8080 con los usuarios de demostración.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base",
+      "value": "http://localhost:8080"
+    }
+  ],
+  "item": [
+    {
+      "name": "0. Documentación OpenAPI",
+      "item": [
+        {
+          "name": "GET /v3/api-docs (público)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base}}/v3/api-docs"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('Es una especificación OpenAPI 3', () => pm.expect(j.openapi).to.match(/^3\\./));",
+                  "pm.test('Documenta /api/citas', () => pm.expect(j.paths['/api/citas']).to.exist);",
+                  "pm.test('Declara bearerAuth', () => pm.expect(j.components.securitySchemes.bearerAuth.scheme).to.eql('bearer'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "1. Autenticación",
+      "item": [
+        {
+          "name": "Login GERENTE",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\": \"gerente@petsalud.cl\", \"password\": \"Gerente123!\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('tokenGerente', pm.response.json().token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login EMPLEADO",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\": \"empleado@petsalud.cl\", \"password\": \"Empleado123!\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('tokenEmpleado', pm.response.json().token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login CLIENTE",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\": \"cliente@petsalud.cl\", \"password\": \"Cliente123!\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('tokenCliente', pm.response.json().token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ids de usuarios (GERENTE)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenGerente}}"
+              }
+            ],
+            "url": "{{base}}/api/usuarios"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const lista = pm.response.json();",
+                  "const buscar = (email) => lista.find(u => u.email === email).id;",
+                  "pm.collectionVariables.set('clienteId', buscar('cliente@petsalud.cl'));",
+                  "pm.collectionVariables.set('empleadoId', buscar('empleado@petsalud.cl'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2. Raíz de la API (HATEOAS)",
+      "item": [
+        {
+          "name": "GET /api (CLIENTE)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenCliente}}"
+              }
+            ],
+            "url": "{{base}}/api"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('Incluye _links', () => pm.expect(j._links).to.be.an('object'));",
+                  "pm.test('Enlace self', () => pm.expect(j._links['self'].href).to.be.a('string'));",
+                  "pm.test('Enlace productos', () => pm.expect(j._links['productos'].href).to.be.a('string'));",
+                  "pm.test('Enlace mascotas-propias', () => pm.expect(j._links['mascotas-propias'].href).to.be.a('string'));",
+                  "pm.test('Enlace documentacion', () => pm.expect(j._links['documentacion'].href).to.be.a('string'));",
+                  "pm.test('No ve citas ni ventas globales', () => { pm.expect(j._links.citas).to.be.undefined; pm.expect(j._links.ventas).to.be.undefined; });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /api (GERENTE)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenGerente}}"
+              }
+            ],
+            "url": "{{base}}/api"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('Incluye _links', () => pm.expect(j._links).to.be.an('object'));",
+                  "pm.test('Enlace self', () => pm.expect(j._links['self'].href).to.be.a('string'));",
+                  "pm.test('Enlace citas', () => pm.expect(j._links['citas'].href).to.be.a('string'));",
+                  "pm.test('Enlace expedientes', () => pm.expect(j._links['expedientes'].href).to.be.a('string'));",
+                  "pm.test('Enlace ventas', () => pm.expect(j._links['ventas'].href).to.be.a('string'));",
+                  "pm.test('Enlace usuarios', () => pm.expect(j._links['usuarios'].href).to.be.a('string'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3. Productos",
+      "item": [
+        {
+          "name": "POST /api/productos (EMPLEADO) -> 201",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenEmpleado}}"
+              }
+            ],
+            "url": "{{base}}/api/productos",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"nombre\": \"Collar antipulgas {{$timestamp}}\", \"descripcion\": \"Collar para perros medianos\", \"precio\": 5990, \"stock\": 10, \"categoria\": \"Accesorios\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Encabezado Location', () => pm.response.to.have.header('Location'));",
+                  "const j = pm.response.json();",
+                  "pm.test('Incluye _links', () => pm.expect(j._links).to.be.an('object'));",
+                  "pm.test('Enlace self', () => pm.expect(j._links['self'].href).to.be.a('string'));",
+                  "pm.test('Enlace productos', () => pm.expect(j._links['productos'].href).to.be.a('string'));",
+                  "pm.test('Enlace categoria', () => pm.expect(j._links['categoria'].href).to.be.a('string'));",
+                  "pm.test('Enlace actualizar', () => pm.expect(j._links['actualizar'].href).to.be.a('string'));",
+                  "pm.test('Enlace eliminar', () => pm.expect(j._links['eliminar'].href).to.be.a('string'));",
+                  "pm.collectionVariables.set('productoId', j.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /api/productos/{id}",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenCliente}}"
+              }
+            ],
+            "url": "{{base}}/api/productos/{{productoId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('Incluye _links', () => pm.expect(j._links).to.be.an('object'));",
+                  "pm.test('Enlace self', () => pm.expect(j._links['self'].href).to.be.a('string'));",
+                  "pm.test('Enlace productos', () => pm.expect(j._links['productos'].href).to.be.a('string'));",
+                  "pm.test('Enlace categoria', () => pm.expect(j._links['categoria'].href).to.be.a('string'));",
+                  "pm.collectionVariables.set('linkProductoSelf', j._links.self.href);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Seguir enlace self del producto",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenCliente}}"
+              }
+            ],
+            "url": "{{linkProductoSelf}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('El enlace self es funcional', () => pm.expect(pm.response.json().id).to.eql(Number(pm.collectionVariables.get('productoId'))));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /api/productos (CollectionModel)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenCliente}}"
+              }
+            ],
+            "url": "{{base}}/api/productos"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('Colección con self', () => pm.expect(j._links.self.href).to.be.a('string'));",
+                  "pm.test('Elementos embebidos con enlaces', () => pm.expect(j._embedded.productos[0]._links.self.href).to.be.a('string'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "4. Mascotas",
+      "item": [
+        {
+          "name": "POST /api/mascotas/propietario/{id} (CLIENTE) -> 201",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenCliente}}"
+              }
+            ],
+            "url": "{{base}}/api/mascotas/propietario/{{clienteId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"nombre\": \"Luna\", \"especie\": \"Gato\", \"raza\": \"Siamés\", \"sexo\": \"Hembra\", \"fechaNacimiento\": \"2022-05-10\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "const j = pm.response.json();",
+                  "pm.test('Incluye _links', () => pm.expect(j._links).to.be.an('object'));",
+                  "pm.test('Enlace self', () => pm.expect(j._links['self'].href).to.be.a('string'));",
+                  "pm.test('Enlace propietario', () => pm.expect(j._links['propietario'].href).to.be.a('string'));",
+                  "pm.test('Enlace citas', () => pm.expect(j._links['citas'].href).to.be.a('string'));",
+                  "pm.test('Enlace expedientes', () => pm.expect(j._links['expedientes'].href).to.be.a('string'));",
+                  "pm.collectionVariables.set('mascotaId', j.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /api/mascotas/{id}",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenCliente}}"
+              }
+            ],
+            "url": "{{base}}/api/mascotas/{{mascotaId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('Incluye _links', () => pm.expect(j._links).to.be.an('object'));",
+                  "pm.test('Enlace self', () => pm.expect(j._links['self'].href).to.be.a('string'));",
+                  "pm.test('Enlace propietario', () => pm.expect(j._links['propietario'].href).to.be.a('string'));",
+                  "pm.test('Enlace citas', () => pm.expect(j._links['citas'].href).to.be.a('string'));",
+                  "pm.test('Enlace expedientes', () => pm.expect(j._links['expedientes'].href).to.be.a('string'));",
+                  "pm.test('Enlace mascotas-propietario', () => pm.expect(j._links['mascotas-propietario'].href).to.be.a('string'));",
+                  "pm.test('Sin colecciones anidadas', () => { pm.expect(j.citas).to.be.undefined; pm.expect(j.expedientesMedicos).to.be.undefined; });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "5. Citas",
+      "item": [
+        {
+          "name": "POST /api/citas (EMPLEADO) -> 201",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenEmpleado}}"
+              }
+            ],
+            "url": "{{base}}/api/citas?mascotaId={{mascotaId}}&veterinarioId={{empleadoId}}&fechaHora={{fechaCita}}&motivo=Control anual"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('fechaCita', new Date(Date.now() + 7*24*3600*1000).toISOString().slice(0,19));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Encabezado Location', () => pm.response.to.have.header('Location'));",
+                  "const j = pm.response.json();",
+                  "pm.test('Incluye _links', () => pm.expect(j._links).to.be.an('object'));",
+                  "pm.test('Enlace self', () => pm.expect(j._links['self'].href).to.be.a('string'));",
+                  "pm.test('Enlace mascota', () => pm.expect(j._links['mascota'].href).to.be.a('string'));",
+                  "pm.test('Enlace veterinario', () => pm.expect(j._links['veterinario'].href).to.be.a('string'));",
+                  "pm.test('Enlace expedientes-mascota', () => pm.expect(j._links['expedientes-mascota'].href).to.be.a('string'));",
+                  "pm.test('Enlace actualizar-estado', () => pm.expect(j._links['actualizar-estado'].href).to.be.a('string'));",
+                  "pm.test('Enlace cancelar', () => pm.expect(j._links['cancelar'].href).to.be.a('string'));",
+                  "pm.collectionVariables.set('citaId', j.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /api/citas/{id}",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenEmpleado}}"
+              }
+            ],
+            "url": "{{base}}/api/citas/{{citaId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('Incluye _links', () => pm.expect(j._links).to.be.an('object'));",
+                  "pm.test('Enlace self', () => pm.expect(j._links['self'].href).to.be.a('string'));",
+                  "pm.test('Enlace citas', () => pm.expect(j._links['citas'].href).to.be.a('string'));",
+                  "pm.test('Enlace mascota', () => pm.expect(j._links['mascota'].href).to.be.a('string'));",
+                  "pm.test('Enlace veterinario', () => pm.expect(j._links['veterinario'].href).to.be.a('string'));",
+                  "pm.test('Enlace expedientes-mascota', () => pm.expect(j._links['expedientes-mascota'].href).to.be.a('string'));",
+                  "pm.test('Enlace citas-mascota', () => pm.expect(j._links['citas-mascota'].href).to.be.a('string'));",
+                  "pm.test('Enlace agenda-veterinario', () => pm.expect(j._links['agenda-veterinario'].href).to.be.a('string'));",
+                  "pm.test('Enlace actualizar-estado', () => pm.expect(j._links['actualizar-estado'].href).to.be.a('string'));",
+                  "pm.test('Enlace cancelar', () => pm.expect(j._links['cancelar'].href).to.be.a('string'));",
+                  "pm.collectionVariables.set('linkMascota', j._links.mascota.href);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Seguir enlace 'mascota' desde la cita",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenEmpleado}}"
+              }
+            ],
+            "url": "{{linkMascota}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Llegó a la mascota correcta', () => pm.expect(pm.response.json().nombre).to.eql('Luna'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /api/citas (colección)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenEmpleado}}"
+              }
+            ],
+            "url": "{{base}}/api/citas"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('Colección con self', () => pm.expect(j._links.self.href).to.be.a('string'));",
+                  "pm.test('Citas con enlaces', () => pm.expect(j._embedded.citas[0]._links.self.href).to.be.a('string'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /api/citas (CLIENTE) -> 403",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenCliente}}"
+              }
+            ],
+            "url": "{{base}}/api/citas"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PUT /api/citas/{id}/estado",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenEmpleado}}"
+              }
+            ],
+            "url": "{{base}}/api/citas/{{citaId}}/estado?estado=Completada"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Estado actualizado', () => pm.expect(pm.response.json().estado).to.eql('Completada'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "6. Expedientes",
+      "item": [
+        {
+          "name": "POST /api/expedientes (EMPLEADO) -> 201",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenEmpleado}}"
+              }
+            ],
+            "url": "{{base}}/api/expedientes?mascotaId={{mascotaId}}&veterinarioId={{empleadoId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"descripcion\": \"Control anual de rutina\", \"diagnostico\": \"Buen estado general\", \"tratamiento\": \"Vacuna antirrábica\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "const j = pm.response.json();",
+                  "pm.test('Incluye _links', () => pm.expect(j._links).to.be.an('object'));",
+                  "pm.test('Enlace self', () => pm.expect(j._links['self'].href).to.be.a('string'));",
+                  "pm.test('Enlace expedientes', () => pm.expect(j._links['expedientes'].href).to.be.a('string'));",
+                  "pm.test('Enlace mascota', () => pm.expect(j._links['mascota'].href).to.be.a('string'));",
+                  "pm.test('Enlace veterinario', () => pm.expect(j._links['veterinario'].href).to.be.a('string'));",
+                  "pm.test('Enlace expedientes-mascota', () => pm.expect(j._links['expedientes-mascota'].href).to.be.a('string'));",
+                  "pm.collectionVariables.set('expedienteId', j.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /api/expedientes (colección)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenEmpleado}}"
+              }
+            ],
+            "url": "{{base}}/api/expedientes"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('Colección con self', () => pm.expect(j._links.self.href).to.be.a('string'));",
+                  "pm.test('Registros con enlaces', () => pm.expect(j._embedded.expedientes[0]._links.self.href).to.be.a('string'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /api/expedientes/{id}",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenEmpleado}}"
+              }
+            ],
+            "url": "{{base}}/api/expedientes/{{expedienteId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('Incluye _links', () => pm.expect(j._links).to.be.an('object'));",
+                  "pm.test('Enlace self', () => pm.expect(j._links['self'].href).to.be.a('string'));",
+                  "pm.test('Enlace mascota', () => pm.expect(j._links['mascota'].href).to.be.a('string'));",
+                  "pm.test('Enlace veterinario', () => pm.expect(j._links['veterinario'].href).to.be.a('string'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "7. Ventas",
+      "item": [
+        {
+          "name": "POST /api/ventas (CLIENTE) -> 201",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenCliente}}"
+              }
+            ],
+            "url": "{{base}}/api/ventas?usuarioId={{clienteId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "[{{productoId}}]"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "const j = pm.response.json();",
+                  "pm.test('Incluye _links', () => pm.expect(j._links).to.be.an('object'));",
+                  "pm.test('Enlace self', () => pm.expect(j._links['self'].href).to.be.a('string'));",
+                  "pm.test('Enlace cliente', () => pm.expect(j._links['cliente'].href).to.be.a('string'));",
+                  "pm.test('Enlace ventas-cliente', () => pm.expect(j._links['ventas-cliente'].href).to.be.a('string'));",
+                  "pm.test('Enlace producto', () => pm.expect(j._links['producto'].href).to.be.a('string'));",
+                  "pm.collectionVariables.set('ventaId', j.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /api/ventas/{id} (EMPLEADO)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenEmpleado}}"
+              }
+            ],
+            "url": "{{base}}/api/ventas/{{ventaId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('Incluye _links', () => pm.expect(j._links).to.be.an('object'));",
+                  "pm.test('Enlace self', () => pm.expect(j._links['self'].href).to.be.a('string'));",
+                  "pm.test('Enlace cliente', () => pm.expect(j._links['cliente'].href).to.be.a('string'));",
+                  "pm.test('Enlace ventas-cliente', () => pm.expect(j._links['ventas-cliente'].href).to.be.a('string'));",
+                  "pm.test('Enlace producto', () => pm.expect(j._links['producto'].href).to.be.a('string'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /api/ventas (GERENTE, colección)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenGerente}}"
+              }
+            ],
+            "url": "{{base}}/api/ventas"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('Colección con self', () => pm.expect(j._links.self.href).to.be.a('string'));",
+                  "pm.test('Ventas con enlaces', () => pm.expect(j._embedded.ventas[0]._links.self.href).to.be.a('string'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /api/ventas (CLIENTE) -> 403",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenCliente}}"
+              }
+            ],
+            "url": "{{base}}/api/ventas"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "8. Recompensas",
+      "item": [
+        {
+          "name": "POST /api/recompensas/usuario/{id} (EMPLEADO) -> 201",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenEmpleado}}"
+              }
+            ],
+            "url": "{{base}}/api/recompensas/usuario/{{clienteId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"puntos\": 100, \"descripcion\": \"Bienvenida al programa de lealtad\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "const j = pm.response.json();",
+                  "pm.test('Incluye _links', () => pm.expect(j._links).to.be.an('object'));",
+                  "pm.test('Enlace self', () => pm.expect(j._links['self'].href).to.be.a('string'));",
+                  "pm.test('Enlace usuario', () => pm.expect(j._links['usuario'].href).to.be.a('string'));",
+                  "pm.test('Enlace recompensas-usuario', () => pm.expect(j._links['recompensas-usuario'].href).to.be.a('string'));",
+                  "pm.collectionVariables.set('recompensaId', j.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /api/recompensas/{id}",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenEmpleado}}"
+              }
+            ],
+            "url": "{{base}}/api/recompensas/{{recompensaId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('Incluye _links', () => pm.expect(j._links).to.be.an('object'));",
+                  "pm.test('Enlace self', () => pm.expect(j._links['self'].href).to.be.a('string'));",
+                  "pm.test('Enlace usuario', () => pm.expect(j._links['usuario'].href).to.be.a('string'));",
+                  "pm.test('Enlace recompensas-usuario', () => pm.expect(j._links['recompensas-usuario'].href).to.be.a('string'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

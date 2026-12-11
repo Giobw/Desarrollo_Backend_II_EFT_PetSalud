@@ -1,10 +1,10 @@
-# Backend Clínica PetSalud: seguridad y pruebas unitarias
+# Backend Clínica PetSalud: seguridad, pruebas, OpenAPI y HATEOAS
 
-Backend Spring Boot 3.3 / Java 17 / MySQL con autenticación JWT, autorización por roles y una batería de pruebas
-automatizadas (JUnit 5, Mockito y JaCoCo).
+Backend Spring Boot 3.3 / Java 17 / MySQL con autenticación JWT, autorización por roles, pruebas automatizadas
+(JUnit 5, Mockito y JaCoCo), documentación OpenAPI (Swagger UI) y enlaces HATEOAS para navegar entre recursos.
 
 - **Asignatura:** Desarrollo Backend II (PBY2202)
-- **Actividad:** Integrando, aplicando y analizando resultados de pruebas unitarias en microservicios con JUnit
+- **Actividad (semana 8):** Implementando de forma avanzada documentación en microservicios con OpenAPI y HATEOAS
 - **Autor:** Giovanni Bencini
 
 ## Contenido
@@ -12,9 +12,10 @@ automatizadas (JUnit 5, Mockito y JaCoCo).
 1. [Roles](#roles)
 2. [Requisitos y ejecución](#requisitos-y-ejecución)
 3. [Uso de la API](#uso-de-la-api)
-4. [Medidas de seguridad](#medidas-de-seguridad)
-5. [Pruebas unitarias y de integración](#pruebas-unitarias-y-de-integración)
-6. [Estructura del proyecto](#estructura-del-proyecto)
+4. [Documentación OpenAPI y HATEOAS](#documentación-openapi-y-hateoas)
+5. [Medidas de seguridad](#medidas-de-seguridad)
+6. [Pruebas unitarias y de integración](#pruebas-unitarias-y-de-integración)
+7. [Estructura del proyecto](#estructura-del-proyecto)
 
 ## Roles
 
@@ -59,6 +60,25 @@ Usuarios de demostración (solo desarrollo, `app.seed-demo-users`):
 
 En `docs/` hay una colección de Postman con pruebas de autenticación, roles, token alterado, SQL Injection, XSS y CSRF.
 
+## Documentación OpenAPI y HATEOAS
+
+Con la aplicación en ejecución:
+
+| Recurso | URL |
+|---|---|
+| Swagger UI | http://localhost:8080/swagger-ui.html |
+| Especificación OpenAPI (JSON) | http://localhost:8080/v3/api-docs |
+| Raíz hipermedia (requiere token) | http://localhost:8080/api |
+
+- Todos los endpoints están documentados con `@Tag`, `@Operation`, `@ApiResponses` y ejemplos (`springdoc-openapi` 2.6.0).
+- Las respuestas de Cita, Expediente, Mascota, Producto, Venta y Recompensa son `EntityModel` / `CollectionModel`
+  (HAL) con enlaces como `self`, `mascota`, `veterinario`, `expedientes-mascota` o `actualizar-estado`.
+- Las creaciones responden `201 Created` con el encabezado `Location`.
+- Swagger UI incluye el botón **Authorize** para probar los endpoints protegidos con el token JWT.
+
+Guía completa en [`docs/OPENAPI.md`](docs/OPENAPI.md). Colección de Postman con validación de enlaces:
+`docs/PetSalud-HATEOAS.postman_collection.json`.
+
 ## Medidas de seguridad
 
 - Contraseñas con BCrypt; JWT firmado con HS256, secreto externo y expiración de 1 hora.
@@ -82,7 +102,7 @@ Para ejecutarlas **no hace falta MySQL ni Docker**: el perfil `test` usa una bas
 
 | Resumen | Valor |
 |---|---|
-| Pruebas | 135, todas aprobadas |
+| Pruebas | 135 de la semana anterior, más las de OpenAPI y HATEOAS (`DocumentacionHateoasTest`) |
 | Cobertura total (instrucciones) | 75 % |
 | Paquete `service` | 80 % (Cita, Venta, Mascota, Expediente y Usuario al 100 % de instrucciones) |
 | Paquete `security` | 97 % |
@@ -102,14 +122,15 @@ El detalle del diseño de las pruebas, la convención de nombres y cómo leer lo
 
 ```
 src/main/java/com/petsalud/backendpetsalud
-├── config        Usuarios de demostración
+├── config        Usuarios de demostración y metadatos OpenAPI
 ├── controller    Endpoints REST protegidos con @PreAuthorize
 ├── dto           Objetos de entrada y salida (login, registro, usuario)
 ├── entity        Entidades JPA
 ├── exception     Manejo centralizado de errores
+├── hateoas       Assemblers que agregan los enlaces HATEOAS a cada recurso
 ├── repository    Repositorios Spring Data
 ├── security      JWT, filtro, reglas de propiedad y monitoreo de intentos
 └── service       Lógica de negocio
 src/test          Pruebas unitarias y de integración (JUnit 5, Mockito, MockMvc)
-docs              Colección de Postman y guía de pruebas
+docs              Colecciones de Postman, guía de pruebas (PRUEBAS.md) y guía OpenAPI/HATEOAS (OPENAPI.md)
 ```

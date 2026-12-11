@@ -11,6 +11,7 @@ public interface CitaService {
     Optional<Cita> obtenerCitaPorId(Long id);
     Cita actualizarEstadoCita(Long id, String nuevoEstado);
     void cancelarCita(Long id);
+    List<Cita> listarTodasLasCitas();
     List<Cita> listarCitasPorMascota(Long mascotaId);
     List<Cita> listarCitasPorVeterinario(Long veterinarioId);
     List<Cita> listarCitasEntreFechas(LocalDateTime inicio, LocalDateTime fin);

@@ -245,7 +245,7 @@ class SeguridadIntegracionTest {
     }
 
     @Test
-    @DisplayName("Productos: CLIENTE no crea (403), EMPLEADO crea (200)")
+    @DisplayName("Productos: CLIENTE no crea (403), EMPLEADO crea (201)")
     void crearProducto_soloPersonal() throws Exception {
         String nombre = "Collar-" + System.nanoTime();
         mockMvc.perform(post("/api/productos").header("Authorization", token(cliente))
@@ -253,7 +253,7 @@ class SeguridadIntegracionTest {
                 .andExpect(status().isForbidden());
         mockMvc.perform(post("/api/productos").header("Authorization", token(empleado))
                         .contentType(MediaType.APPLICATION_JSON).content(productoJson(nombre)))
-                .andExpect(status().isOk())
+                .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.nombre").value(nombre));
     }
 
@@ -262,7 +262,7 @@ class SeguridadIntegracionTest {
     void eliminarProducto_soloGerente() throws Exception {
         MvcResult creado = mockMvc.perform(post("/api/productos").header("Authorization", token(empleado))
                         .contentType(MediaType.APPLICATION_JSON).content(productoJson("Eliminable-" + System.nanoTime())))
-                .andExpect(status().isOk()).andReturn();
+                .andExpect(status().isCreated()).andReturn();
         Number id = JsonPath.read(creado.getResponse().getContentAsString(), "$.id");
 
         mockMvc.perform(delete("/api/productos/" + id.longValue()).header("Authorization", token(empleado)))

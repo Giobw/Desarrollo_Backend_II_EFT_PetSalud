@@ -96,6 +96,11 @@ public class CitaServiceImpl implements CitaService {
     }
 
     @Override
+    public List<Cita> listarTodasLasCitas() {
+        return citaRepository.findAll();
+    }
+
+    @Override
     public List<Cita> listarCitasPorMascota(Long mascotaId) {
         return citaRepository.findByMascotaId(mascotaId);
     }
