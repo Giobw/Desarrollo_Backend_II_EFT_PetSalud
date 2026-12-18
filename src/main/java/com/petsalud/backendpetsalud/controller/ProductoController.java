@@ -82,7 +82,7 @@ public class ProductoController {
             @ApiResponse(responseCode = "403", description = "Sin permiso: el rol del usuario no permite esta operación", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorRespuesta.class),
                     examples = @ExampleObject(name = "Error 403", value = "{\"status\": 403, \"mensaje\": \"Acceso denegado: no tienes permisos para este recurso\"}")))
     })
-    @PreAuthorize("hasAnyRole('EMPLEADO','GERENTE')")
+    @PreAuthorize("hasAnyRole('VETERINARIO','ADMIN')")
     @PostMapping
     public ResponseEntity<EntityModel<Producto>> agregarProducto(@RequestBody Producto producto) {
         Producto nuevoProducto = productoService.agregarProducto(producto);
@@ -147,7 +147,7 @@ public class ProductoController {
             @ApiResponse(responseCode = "403", description = "Sin permiso: el rol del usuario no permite esta operación", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorRespuesta.class),
                     examples = @ExampleObject(name = "Error 403", value = "{\"status\": 403, \"mensaje\": \"Acceso denegado: no tienes permisos para este recurso\"}")))
     })
-    @PreAuthorize("hasAnyRole('EMPLEADO','GERENTE')")
+    @PreAuthorize("hasAnyRole('VETERINARIO','ADMIN')")
     @PutMapping("/{id}")
     public ResponseEntity<EntityModel<Producto>> actualizarProducto(
             @Parameter(description = "Id del producto", example = "1") @PathVariable Long id,
@@ -157,7 +157,7 @@ public class ProductoController {
     }
 
     @Operation(summary = "Eliminar un producto",
-            description = "Elimina un producto del catálogo. Solo el GERENTE puede hacerlo.")
+            description = "Elimina un producto del catálogo. Solo el ADMIN puede hacerlo.")
     @ApiResponses({
             @ApiResponse(responseCode = "204", description = "Producto eliminado", content = @Content),
             @ApiResponse(responseCode = "401", description = "No autenticado: token ausente, inválido o expirado", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorRespuesta.class),
@@ -165,7 +165,7 @@ public class ProductoController {
             @ApiResponse(responseCode = "403", description = "Sin permiso: el rol del usuario no permite esta operación", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorRespuesta.class),
                     examples = @ExampleObject(name = "Error 403", value = "{\"status\": 403, \"mensaje\": \"Acceso denegado: no tienes permisos para este recurso\"}")))
     })
-    @PreAuthorize("hasRole('GERENTE')")
+    @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> eliminarProducto(
             @Parameter(description = "Id del producto", example = "1") @PathVariable Long id) {
@@ -250,7 +250,7 @@ public class ProductoController {
             @ApiResponse(responseCode = "403", description = "Sin permiso: el rol del usuario no permite esta operación", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorRespuesta.class),
                     examples = @ExampleObject(name = "Error 403", value = "{\"status\": 403, \"mensaje\": \"Acceso denegado: no tienes permisos para este recurso\"}")))
     })
-    @PreAuthorize("hasAnyRole('EMPLEADO','GERENTE')")
+    @PreAuthorize("hasAnyRole('VETERINARIO','ADMIN')")
     @GetMapping("/stock-bajo")
     public ResponseEntity<CollectionModel<EntityModel<Producto>>> listarProductosConStockBajo(
             @Parameter(description = "Umbral de stock", example = "5") @RequestParam Integer cantidad) {

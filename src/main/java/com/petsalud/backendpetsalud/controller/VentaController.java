@@ -156,7 +156,7 @@ public class VentaController {
                     examples = @ExampleObject(name = "Error 403", value = "{\"status\": 403, \"mensaje\": \"Acceso denegado: no tienes permisos para este recurso\"}"))),
             @ApiResponse(responseCode = "404", description = "El recurso solicitado no existe", content = @Content)
     })
-    @PreAuthorize("hasAnyRole('EMPLEADO','GERENTE')")
+    @PreAuthorize("hasAnyRole('VETERINARIO','ADMIN')")
     @GetMapping("/{id}")
     public ResponseEntity<EntityModel<Venta>> obtenerVentaPorId(
             @Parameter(description = "Id de la venta", example = "1") @PathVariable Long id) {
@@ -175,7 +175,7 @@ public class VentaController {
             @ApiResponse(responseCode = "403", description = "Sin permiso: el rol del usuario no permite esta operación", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorRespuesta.class),
                     examples = @ExampleObject(name = "Error 403", value = "{\"status\": 403, \"mensaje\": \"Acceso denegado: no tienes permisos para este recurso\"}")))
     })
-    @PreAuthorize("hasAnyRole('EMPLEADO','GERENTE') or @seguridad.esUsuario(authentication, #usuarioId)")
+    @PreAuthorize("hasAnyRole('VETERINARIO','ADMIN') or @seguridad.esUsuario(authentication, #usuarioId)")
     @GetMapping("/usuario/{usuarioId}")
     public ResponseEntity<CollectionModel<EntityModel<Venta>>> listarVentasPorUsuario(
             @Parameter(description = "Id del cliente", example = "3") @PathVariable Long usuarioId) {
@@ -184,7 +184,7 @@ public class VentaController {
     }
 
     @Operation(summary = "Listar todas las ventas",
-            description = "Devuelve todas las ventas de la clínica. Solo el GERENTE.")
+            description = "Devuelve todas las ventas de la clínica. Solo el ADMIN.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Colección de ventas (CollectionModel) con enlace self",
                     content = @Content(mediaType = "application/hal+json",
@@ -247,7 +247,7 @@ public class VentaController {
             @ApiResponse(responseCode = "403", description = "Sin permiso: el rol del usuario no permite esta operación", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorRespuesta.class),
                     examples = @ExampleObject(name = "Error 403", value = "{\"status\": 403, \"mensaje\": \"Acceso denegado: no tienes permisos para este recurso\"}")))
     })
-    @PreAuthorize("hasRole('GERENTE')")
+    @PreAuthorize("hasRole('ADMIN')")
     @GetMapping
     public ResponseEntity<CollectionModel<EntityModel<Venta>>> listarTodasLasVentas() {
         return ResponseEntity.ok(ventaAssembler.toCollectionModel(ventaService.listarTodasLasVentas())

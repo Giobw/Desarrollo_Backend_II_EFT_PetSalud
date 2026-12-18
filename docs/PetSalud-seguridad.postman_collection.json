@@ -9,11 +9,11 @@
       "value": "http://localhost:8080"
     },
     {
-      "key": "tokenGerente",
+      "key": "tokenAdmin",
       "value": ""
     },
     {
-      "key": "tokenEmpleado",
+      "key": "tokenVeterinario",
       "value": ""
     },
     {
@@ -30,7 +30,7 @@
       "name": "1. Autenticacion",
       "item": [
         {
-          "name": "Login GERENTE",
+          "name": "Login ADMIN",
           "request": {
             "method": "POST",
             "header": [
@@ -42,7 +42,7 @@
             "url": "{{base}}/api/auth/login",
             "body": {
               "mode": "raw",
-              "raw": "{\"email\": \"gerente@petsalud.cl\", \"password\": \"Gerente123!\"}"
+              "raw": "{\"email\": \"admin@petsalud.cl\", \"password\": \"Admin123!\"}"
             }
           },
           "event": [
@@ -52,14 +52,14 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Status 200',()=>pm.response.to.have.status(200));",
-                  "pm.collectionVariables.set('tokenGerente', pm.response.json().token);"
+                  "pm.collectionVariables.set('tokenAdmin', pm.response.json().token);"
                 ]
               }
             }
           ]
         },
         {
-          "name": "Login EMPLEADO",
+          "name": "Login VETERINARIO",
           "request": {
             "method": "POST",
             "header": [
@@ -71,7 +71,7 @@
             "url": "{{base}}/api/auth/login",
             "body": {
               "mode": "raw",
-              "raw": "{\"email\": \"empleado@petsalud.cl\", \"password\": \"Empleado123!\"}"
+              "raw": "{\"email\": \"veterinario@petsalud.cl\", \"password\": \"Veterinario123!\"}"
             }
           },
           "event": [
@@ -81,7 +81,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Status 200',()=>pm.response.to.have.status(200));",
-                  "pm.collectionVariables.set('tokenEmpleado', pm.response.json().token);"
+                  "pm.collectionVariables.set('tokenVeterinario', pm.response.json().token);"
                 ]
               }
             }
@@ -157,7 +157,7 @@
             "url": "{{base}}/api/auth/registro",
             "body": {
               "mode": "raw",
-              "raw": "{\"email\": \"nuevo@correo.cl\", \"password\": \"Clave12345\", \"nombre\": \"Nuevo\", \"apellido\": \"Cliente\", \"rol\": \"GERENTE\"}"
+              "raw": "{\"email\": \"nuevo@correo.cl\", \"password\": \"Clave12345\", \"nombre\": \"Nuevo\", \"apellido\": \"Cliente\", \"rol\": \"ADMIN\"}"
             }
           },
           "event": [
@@ -230,7 +230,7 @@
           ]
         },
         {
-          "name": "EMPLEADO lista usuarios -> 403",
+          "name": "VETERINARIO lista usuarios -> 403",
           "request": {
             "method": "GET",
             "header": [
@@ -240,7 +240,7 @@
               },
               {
                 "key": "Authorization",
-                "value": "Bearer {{tokenEmpleado}}"
+                "value": "Bearer {{tokenVeterinario}}"
               }
             ],
             "url": "{{base}}/api/usuarios"
@@ -258,7 +258,7 @@
           ]
         },
         {
-          "name": "GERENTE lista usuarios -> 200",
+          "name": "ADMIN lista usuarios -> 200",
           "request": {
             "method": "GET",
             "header": [
@@ -268,7 +268,7 @@
               },
               {
                 "key": "Authorization",
-                "value": "Bearer {{tokenGerente}}"
+                "value": "Bearer {{tokenAdmin}}"
               }
             ],
             "url": "{{base}}/api/usuarios"
@@ -318,7 +318,7 @@
           ]
         },
         {
-          "name": "EMPLEADO crea producto -> 200",
+          "name": "VETERINARIO crea producto -> 200",
           "request": {
             "method": "POST",
             "header": [
@@ -328,7 +328,7 @@
               },
               {
                 "key": "Authorization",
-                "value": "Bearer {{tokenEmpleado}}"
+                "value": "Bearer {{tokenVeterinario}}"
               }
             ],
             "url": "{{base}}/api/productos",
@@ -339,7 +339,7 @@
           }
         },
         {
-          "name": "EMPLEADO elimina producto -> 403 (solo GERENTE)",
+          "name": "VETERINARIO elimina producto -> 403 (solo ADMIN)",
           "request": {
             "method": "DELETE",
             "header": [
@@ -349,7 +349,7 @@
               },
               {
                 "key": "Authorization",
-                "value": "Bearer {{tokenEmpleado}}"
+                "value": "Bearer {{tokenVeterinario}}"
               }
             ],
             "url": "{{base}}/api/productos/1"

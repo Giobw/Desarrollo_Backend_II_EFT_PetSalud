@@ -22,16 +22,16 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/usuarios")
-@Tag(name = "Usuarios", description = "Gestión de usuarios del sistema (clientes, empleados y gerentes).")
+@Tag(name = "Usuarios", description = "Gestión de usuarios del sistema (clientes, veterinarios y administradores).")
 @SecurityRequirement(name = "bearerAuth")
 public class UsuarioController {
 
     @Autowired
     private UsuarioService usuarioService;
 
-    /** Alta de empleados/gerentes con rol explicito. El registro publico de clientes esta en /api/auth/registro. */
+    /** Alta de veterinarios y administradores con rol explicito. El registro publico de clientes esta en /api/auth/registro. */
     @Operation(summary = "Crear un usuario con rol explícito",
-            description = "Alta de empleados o gerentes con rol explícito. Solo GERENTE. El registro público de clientes está en POST /api/auth/registro.")
+            description = "Alta de veterinarios o administradores con rol explícito. Solo ADMIN. El registro público de clientes está en POST /api/auth/registro.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Usuario creado"),
             @ApiResponse(responseCode = "400", description = "Datos de entrada inválidos o regla de negocio incumplida", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorRespuesta.class),
@@ -41,7 +41,7 @@ public class UsuarioController {
             @ApiResponse(responseCode = "403", description = "Sin permiso: el rol del usuario no permite esta operación", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorRespuesta.class),
                     examples = @ExampleObject(name = "Error 403", value = "{\"status\": 403, \"mensaje\": \"Acceso denegado: no tienes permisos para este recurso\"}")))
     })
-    @PreAuthorize("hasRole('GERENTE')")
+    @PreAuthorize("hasRole('ADMIN')")
     @PostMapping
     public ResponseEntity<Usuario> crearUsuario(@RequestBody Usuario usuario) {
         Usuario nuevoUsuario = usuarioService.registrarUsuario(usuario);
@@ -58,7 +58,7 @@ public class UsuarioController {
                     examples = @ExampleObject(name = "Error 403", value = "{\"status\": 403, \"mensaje\": \"Acceso denegado: no tienes permisos para este recurso\"}"))),
             @ApiResponse(responseCode = "404", description = "El recurso solicitado no existe", content = @Content)
     })
-    @PreAuthorize("hasAnyRole('EMPLEADO','GERENTE') or @seguridad.esUsuario(authentication, #id)")
+    @PreAuthorize("hasAnyRole('VETERINARIO','ADMIN') or @seguridad.esUsuario(authentication, #id)")
     @GetMapping("/{id}")
     public ResponseEntity<Usuario> obtenerUsuarioPorId(@PathVariable Long id) {
         return usuarioService.obtenerUsuarioPorId(id)
@@ -77,7 +77,7 @@ public class UsuarioController {
             @ApiResponse(responseCode = "403", description = "Sin permiso: el rol del usuario no permite esta operación", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorRespuesta.class),
                     examples = @ExampleObject(name = "Error 403", value = "{\"status\": 403, \"mensaje\": \"Acceso denegado: no tienes permisos para este recurso\"}")))
     })
-    @PreAuthorize("hasRole('GERENTE') or @seguridad.esUsuario(authentication, #id)")
+    @PreAuthorize("hasRole('ADMIN') or @seguridad.esUsuario(authentication, #id)")
     @PutMapping("/{id}")
     public ResponseEntity<Usuario> actualizarUsuario(@PathVariable Long id, @RequestBody Usuario usuario) {
         Usuario usuarioActualizado = usuarioService.actualizarUsuario(id, usuario);
@@ -85,7 +85,7 @@ public class UsuarioController {
     }
 
     @Operation(summary = "Eliminar un usuario",
-            description = "Elimina un usuario. Solo GERENTE.")
+            description = "Elimina un usuario. Solo ADMIN.")
     @ApiResponses({
             @ApiResponse(responseCode = "204", description = "Usuario eliminado", content = @Content),
             @ApiResponse(responseCode = "401", description = "No autenticado: token ausente, inválido o expirado", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorRespuesta.class),
@@ -93,7 +93,7 @@ public class UsuarioController {
             @ApiResponse(responseCode = "403", description = "Sin permiso: el rol del usuario no permite esta operación", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorRespuesta.class),
                     examples = @ExampleObject(name = "Error 403", value = "{\"status\": 403, \"mensaje\": \"Acceso denegado: no tienes permisos para este recurso\"}")))
     })
-    @PreAuthorize("hasRole('GERENTE')")
+    @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> eliminarUsuario(@PathVariable Long id) {
         usuarioService.eliminarUsuario(id);
@@ -101,7 +101,7 @@ public class UsuarioController {
     }
 
     @Operation(summary = "Listar usuarios",
-            description = "Devuelve todos los usuarios. Solo GERENTE.")
+            description = "Devuelve todos los usuarios. Solo ADMIN.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Lista de usuarios"),
             @ApiResponse(responseCode = "401", description = "No autenticado: token ausente, inválido o expirado", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorRespuesta.class),
@@ -109,7 +109,7 @@ public class UsuarioController {
             @ApiResponse(responseCode = "403", description = "Sin permiso: el rol del usuario no permite esta operación", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorRespuesta.class),
                     examples = @ExampleObject(name = "Error 403", value = "{\"status\": 403, \"mensaje\": \"Acceso denegado: no tienes permisos para este recurso\"}")))
     })
-    @PreAuthorize("hasRole('GERENTE')")
+    @PreAuthorize("hasRole('ADMIN')")
     @GetMapping
     public ResponseEntity<List<Usuario>> listarUsuarios() {
         List<Usuario> usuarios = usuarioService.listarUsuarios();

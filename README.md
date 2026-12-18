@@ -1,10 +1,10 @@
-# Backend Clínica PetSalud: seguridad, pruebas, OpenAPI y HATEOAS
+# Backend Clínica PetSalud: microservicios, seguridad, pruebas, OpenAPI y HATEOAS
 
 Backend Spring Boot 3.3 / Java 17 / MySQL con autenticación JWT, autorización por roles, pruebas automatizadas
 (JUnit 5, Mockito y JaCoCo), documentación OpenAPI (Swagger UI) y enlaces HATEOAS para navegar entre recursos.
 
 - **Asignatura:** Desarrollo Backend II (PBY2202)
-- **Actividad (semana 8):** Implementando de forma avanzada documentación en microservicios con OpenAPI y HATEOAS
+- **Actividad:** Evaluación Final Transversal (EFT, semana 9): integración de microservicios, seguridad, pruebas y documentación
 - **Autor:** Giovanni Bencini
 
 ## Contenido
@@ -22,8 +22,8 @@ Backend Spring Boot 3.3 / Java 17 / MySQL con autenticación JWT, autorización 
 | Rol | Alcance |
 |---|---|
 | CLIENTE | Sus propios datos, mascotas, citas, expedientes, notificaciones y recompensas |
-| EMPLEADO | Operación diaria (actúa como veterinario): citas, expedientes, inventario y notificaciones |
-| GERENTE | Todo lo anterior, más gestión de usuarios, eliminaciones y ventas globales |
+| VETERINARIO | Atiende citas y registra expedientes clínicos; gestiona inventario y notificaciones; puede enviar recordatorios |
+| ADMIN | Todo lo anterior, más gestión de usuarios, eliminaciones, ventas globales y reportes de gestión |
 
 ## Requisitos y ejecución
 
@@ -43,12 +43,16 @@ Requisitos: Java 17 o superior, Docker Desktop (solo para ejecutar la aplicació
    Variables disponibles: `DB_USER`, `DB_PASSWORD`, `JWT_SECRET` (Base64, mínimo 256 bits) y `JWT_EXPIRATION_MS`.
    Hay un secreto por defecto solo para desarrollo.
 
+> **Si ya tenías la base de datos de una versión anterior** (roles EMPLEADO y GERENTE), bórrala una vez para que se
+> cree con los roles actuales: `docker exec -it petsalud-mysql mysql -uroot -p -e "DROP DATABASE petsalud_db;"` y
+> vuelve a ejecutar la aplicación (la base se crea sola con `createDatabaseIfNotExist=true` y se cargan los usuarios demo).
+
 Usuarios de demostración (solo desarrollo, `app.seed-demo-users`):
 
 | Correo | Contraseña | Rol |
 |---|---|---|
-| gerente@petsalud.cl | Gerente123! | GERENTE |
-| empleado@petsalud.cl | Empleado123! | EMPLEADO |
+| admin@petsalud.cl | Admin123! | ADMIN |
+| veterinario@petsalud.cl | Veterinario123! | VETERINARIO |
 | cliente@petsalud.cl | Cliente123! | CLIENTE |
 
 ## Uso de la API
@@ -56,7 +60,20 @@ Usuarios de demostración (solo desarrollo, `app.seed-demo-users`):
 - `POST /api/auth/registro`: crea un usuario CLIENTE (el rol nunca se toma del cuerpo de la solicitud).
 - `POST /api/auth/login`: devuelve `{ token, tipo: "Bearer", expiraEnMs, email, rol }`.
 - Resto de la API (`/api/usuarios`, `/api/mascotas`, `/api/citas`, `/api/expedientes`, `/api/productos`,
-  `/api/ventas`, `/api/notificaciones`, `/api/recompensas`): requiere el header `Authorization: Bearer <token>`.
+  `/api/ventas`, `/api/notificaciones`, `/api/recompensas`, `/api/reportes`, `/api/recordatorios`): requiere el header
+  `Authorization: Bearer {token}`.
+
+### Funciones de gestión del caso
+
+| Necesidad del caso | Cómo se resuelve |
+|---|---|
+| Citas sin choques de horario | `POST /api/citas` rechaza fechas pasadas y veterinarios ocupados |
+| Historial médico digital | `POST /api/expedientes` exige descripción, diagnóstico y tratamiento; solo lo registra un VETERINARIO |
+| Control de stock en tiempo real | `POST /api/ventas` descuenta stock y no guarda nada si algún producto está agotado |
+| Pedidos a proveedores con stock bajo | `GET /api/reportes/reposicion-sugerida?umbral=5&meta=20` (ADMIN) calcula cuántas unidades pedir |
+| Reporte de productos más demandados | `GET /api/reportes/productos-mas-vendidos?limite=5` (ADMIN) |
+| Puntos por compras | Cada venta suma 1 punto por cada $1.000 de forma automática (`/api/recompensas/usuario/{id}`) |
+| Recordatorios de controles | `POST /api/recordatorios/citas?horas=24` (VETERINARIO, ADMIN) notifica a los dueños de citas próximas |
 
 En `docs/` hay una colección de Postman con pruebas de autenticación, roles, token alterado, SQL Injection, XSS y CSRF.
 
@@ -102,16 +119,14 @@ Para ejecutarlas **no hace falta MySQL ni Docker**: el perfil `test` usa una bas
 
 | Resumen | Valor |
 |---|---|
-| Pruebas | 135 de la semana anterior, más las de OpenAPI y HATEOAS (`DocumentacionHateoasTest`) |
-| Cobertura total (instrucciones) | 75 % |
-| Paquete `service` | 80 % (Cita, Venta, Mascota, Expediente y Usuario al 100 % de instrucciones) |
-| Paquete `security` | 97 % |
+| Pruebas | Suite completa: servicios, entidades, seguridad, documentación y HATEOAS (ver `target/surefire-reports/`) |
+| Cobertura | Se mide con JaCoCo: abrir `target/site/jacoco/index.html` después de ejecutar las pruebas |
 
 Qué valida cada paquete de pruebas:
 
 | Paquete | Pruebas |
 |---|---|
-| `service` | Reglas de negocio de Cita, ExpedienteMedico, Mascota, Venta y Usuario con repositorios simulados (Mockito) |
+| `service` | Reglas de negocio de Cita, ExpedienteMedico, Mascota, Producto, Venta y Usuario con repositorios simulados (Mockito) |
 | `entity` | Construcción de las entidades, relaciones y consistencia de datos |
 | `security` | JwtUtil, UsuarioDetails, SeguridadService, LoginAttemptService y, de punta a punta, login, JWT y autorización por rol (MockMvc + H2) |
 

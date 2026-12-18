@@ -28,7 +28,7 @@ public class ExpedienteMedicoServiceImpl implements ExpedienteMedicoService {
 
     @Override
     public ExpedienteMedico agregarRegistro(Long mascotaId, Long veterinarioId, ExpedienteMedico registro) {
-        // Registro completo: descripción y diagnóstico son obligatorios
+        // Registro completo: descripción, diagnóstico y tratamiento son obligatorios
         if (registro == null) {
             throw new IllegalArgumentException("El registro médico es obligatorio");
         }
@@ -38,6 +38,9 @@ public class ExpedienteMedicoServiceImpl implements ExpedienteMedicoService {
         if (registro.getDiagnostico() == null || registro.getDiagnostico().isBlank()) {
             throw new IllegalArgumentException("El diagnóstico del registro es obligatorio");
         }
+        if (registro.getTratamiento() == null || registro.getTratamiento().isBlank()) {
+            throw new IllegalArgumentException("El tratamiento del registro es obligatorio");
+        }
 
         Mascota mascota = mascotaRepository.findById(mascotaId)
                 .orElseThrow(() -> new IllegalArgumentException("Mascota no encontrada"));
@@ -45,8 +48,8 @@ public class ExpedienteMedicoServiceImpl implements ExpedienteMedicoService {
         Usuario veterinario = usuarioRepository.findById(veterinarioId)
                 .orElseThrow(() -> new IllegalArgumentException("Veterinario no encontrado"));
 
-        // Solo un veterinario (rol EMPLEADO) puede escribir en el expediente clínico
-        if (veterinario.getRol() != Rol.EMPLEADO) {
+        // Solo un veterinario (rol VETERINARIO) puede escribir en el expediente clínico
+        if (veterinario.getRol() != Rol.VETERINARIO) {
             throw new IllegalArgumentException("Solo un veterinario puede registrar en el expediente");
         }
 

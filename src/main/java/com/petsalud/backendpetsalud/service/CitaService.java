@@ -15,4 +15,7 @@ public interface CitaService {
     List<Cita> listarCitasPorMascota(Long mascotaId);
     List<Cita> listarCitasPorVeterinario(Long veterinarioId);
     List<Cita> listarCitasEntreFechas(LocalDateTime inicio, LocalDateTime fin);
+
+    /** Crea una notificación de recordatorio para el dueño de cada cita agendada en las próximas {@code horas}. */
+    int enviarRecordatoriosDeCitas(int horas);
 }

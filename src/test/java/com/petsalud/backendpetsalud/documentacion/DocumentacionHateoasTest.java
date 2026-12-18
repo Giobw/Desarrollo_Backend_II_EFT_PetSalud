@@ -50,8 +50,8 @@ class DocumentacionHateoasTest {
     @Autowired private RecompensaRepository recompensaRepository;
     @Autowired private PasswordEncoder passwordEncoder;
 
-    private Usuario gerente;
-    private Usuario empleado;
+    private Usuario admin;
+    private Usuario veterinario;
     private Usuario cliente;
     private Mascota mascota;
     private Producto producto;
@@ -63,16 +63,16 @@ class DocumentacionHateoasTest {
     @BeforeEach
     void cargarDatos() {
         limpiar();
-        gerente = crearUsuario("gerente@docs.cl", Rol.GERENTE);
-        empleado = crearUsuario("empleado@docs.cl", Rol.EMPLEADO);
+        admin = crearUsuario("admin@docs.cl", Rol.ADMIN);
+        veterinario = crearUsuario("veterinario@docs.cl", Rol.VETERINARIO);
         cliente = crearUsuario("cliente@docs.cl", Rol.CLIENTE);
         mascota = mascotaRepository.save(Mascota.builder().nombre("Luna").especie("Gato").propietario(cliente).build());
         producto = productoRepository.save(Producto.builder().nombre("Collar-" + System.nanoTime())
                 .descripcion("Collar antipulgas").precio(new BigDecimal("5990")).stock(10).categoria("Accesorios").build());
         cita = citaRepository.save(Cita.builder().fechaHora(LocalDateTime.now().plusDays(2)).estado("Agendada")
-                .motivo("Control anual").mascota(mascota).veterinario(empleado).build());
+                .motivo("Control anual").mascota(mascota).veterinario(veterinario).build());
         expediente = expedienteRepository.save(ExpedienteMedico.builder().fecha(LocalDateTime.now())
-                .descripcion("Control").diagnostico("Sano").tratamiento("Ninguno").mascota(mascota).veterinario(empleado).build());
+                .descripcion("Control").diagnostico("Sano").tratamiento("Ninguno").mascota(mascota).veterinario(veterinario).build());
         venta = ventaRepository.save(Venta.builder().fecha(LocalDateTime.now()).total(new BigDecimal("5990"))
                 .usuario(cliente).productos(new ArrayList<>(List.of(producto))).build());
         recompensa = recompensaRepository.save(Recompensa.builder().puntos(100).descripcion("Bienvenida")
@@ -160,6 +160,18 @@ class DocumentacionHateoasTest {
     }
 
     @Test
+    @DisplayName("La especificación documenta los reportes y los recordatorios con sus respuestas")
+    void apiDocs_documentaReportesYRecordatorios() throws Exception {
+        mockMvc.perform(get("/v3/api-docs"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.paths['/api/reportes/productos-mas-vendidos'].get.summary").exists())
+                .andExpect(jsonPath("$.paths['/api/reportes/productos-mas-vendidos'].get.responses['403']").exists())
+                .andExpect(jsonPath("$.paths['/api/reportes/reposicion-sugerida'].get.responses['200']").exists())
+                .andExpect(jsonPath("$.paths['/api/recordatorios/citas'].post.responses['200']").exists())
+                .andExpect(jsonPath("$.paths['/api/recordatorios/citas'].post.responses['400']").exists());
+    }
+
+    @Test
     @DisplayName("Se declara el esquema de seguridad Bearer JWT")
     void apiDocs_declaraEsquemaBearerJwt() throws Exception {
         mockMvc.perform(get("/v3/api-docs"))
@@ -228,7 +240,7 @@ class DocumentacionHateoasTest {
     @Test
     @DisplayName("Crear un producto responde 201 con encabezado Location y enlaces HATEOAS")
     void crearProducto_devuelve201ConLocation() throws Exception {
-        mockMvc.perform(post("/api/productos").header("Authorization", token(empleado))
+        mockMvc.perform(post("/api/productos").header("Authorization", token(veterinario))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"nombre\":\"Shampoo-" + System.nanoTime() + "\",\"precio\":4500,\"stock\":5,\"categoria\":\"Higiene\"}"))
                 .andExpect(status().isCreated())
@@ -263,7 +275,7 @@ class DocumentacionHateoasTest {
     @Test
     @DisplayName("Cita: enlaces a mascota, veterinario, expedientes, acciones y colección")
     void cita_incluyeEnlaces() throws Exception {
-        String json = obtener("/api/citas/" + cita.getId(), token(empleado));
+        String json = obtener("/api/citas/" + cita.getId(), token(veterinario));
         for (String relacion : List.of("self", "citas", "mascota", "veterinario", "expedientes-mascota",
                 "citas-mascota", "agenda-veterinario", "actualizar-estado", "cancelar")) {
             org.junit.jupiter.api.Assertions.assertNotNull(href(json, relacion), "Falta el enlace " + relacion);
@@ -273,7 +285,7 @@ class DocumentacionHateoasTest {
     @Test
     @DisplayName("Cita: desde la cita se navega a la mascota, al veterinario y a los expedientes")
     void cita_navegacionEntreRecursos() throws Exception {
-        String token = token(empleado);
+        String token = token(veterinario);
         String json = obtener("/api/citas/" + cita.getId(), token);
         seguir(href(json, "mascota"), token).andExpect(status().isOk())
                 .andExpect(jsonPath("$.nombre").value("Luna"));
@@ -285,7 +297,7 @@ class DocumentacionHateoasTest {
     @Test
     @DisplayName("GET /api/citas: colección de citas con enlaces")
     void citas_coleccionConEnlaces() throws Exception {
-        mockMvc.perform(get("/api/citas").header("Authorization", token(empleado)))
+        mockMvc.perform(get("/api/citas").header("Authorization", token(veterinario)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$._links.self.href").exists())
                 .andExpect(jsonPath("$._embedded.citas[0]._links.self.href").exists())
@@ -302,7 +314,7 @@ class DocumentacionHateoasTest {
     @Test
     @DisplayName("Expediente: enlaces a mascota, veterinario, historial y citas")
     void expediente_incluyeEnlaces() throws Exception {
-        String json = obtener("/api/expedientes/" + expediente.getId(), token(empleado));
+        String json = obtener("/api/expedientes/" + expediente.getId(), token(veterinario));
         for (String relacion : List.of("self", "expedientes", "mascota", "veterinario", "expedientes-mascota", "citas-mascota")) {
             org.junit.jupiter.api.Assertions.assertNotNull(href(json, relacion), "Falta el enlace " + relacion);
         }
@@ -311,7 +323,7 @@ class DocumentacionHateoasTest {
     @Test
     @DisplayName("GET /api/expedientes: colección de registros con enlaces")
     void expedientes_coleccionConEnlaces() throws Exception {
-        mockMvc.perform(get("/api/expedientes").header("Authorization", token(empleado)))
+        mockMvc.perform(get("/api/expedientes").header("Authorization", token(veterinario)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$._links.self.href").exists())
                 .andExpect(jsonPath("$._embedded.expedientes[0]._links.self.href").exists());
@@ -320,7 +332,7 @@ class DocumentacionHateoasTest {
     @Test
     @DisplayName("Venta: enlaces al cliente, a cada producto vendido y a las ventas del cliente")
     void venta_incluyeEnlaces() throws Exception {
-        String token = token(empleado);
+        String token = token(veterinario);
         String json = obtener("/api/ventas/" + venta.getId(), token);
         org.junit.jupiter.api.Assertions.assertNotNull(href(json, "self"));
         org.junit.jupiter.api.Assertions.assertNotNull(href(json, "cliente"));
@@ -331,9 +343,9 @@ class DocumentacionHateoasTest {
     }
 
     @Test
-    @DisplayName("GET /api/ventas: el GERENTE obtiene la colección con enlaces")
-    void ventas_gerenteObtieneColeccion() throws Exception {
-        mockMvc.perform(get("/api/ventas").header("Authorization", token(gerente)))
+    @DisplayName("GET /api/ventas: el ADMIN obtiene la colección con enlaces")
+    void ventas_adminObtieneColeccion() throws Exception {
+        mockMvc.perform(get("/api/ventas").header("Authorization", token(admin)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$._links.self.href").exists())
                 .andExpect(jsonPath("$._embedded.ventas[0]._links.self.href").exists());
@@ -342,7 +354,7 @@ class DocumentacionHateoasTest {
     @Test
     @DisplayName("Recompensa: enlaces al cliente y a su historial de puntos")
     void recompensa_incluyeEnlaces() throws Exception {
-        String token = token(empleado);
+        String token = token(veterinario);
         String json = obtener("/api/recompensas/" + recompensa.getId(), token);
         org.junit.jupiter.api.Assertions.assertNotNull(href(json, "self"));
         org.junit.jupiter.api.Assertions.assertNotNull(href(json, "usuario"));
@@ -367,11 +379,11 @@ class DocumentacionHateoasTest {
     }
 
     @Test
-    @DisplayName("Raíz de la API: el GERENTE ve citas, expedientes, ventas y usuarios")
-    void raiz_gerenteVeTodo() throws Exception {
-        mockMvc.perform(get("/api").header("Authorization", token(gerente)))
+    @DisplayName("Raíz de la API: el ADMIN ve citas, expedientes, ventas y usuarios")
+    void raiz_adminVeTodo() throws Exception {
+        mockMvc.perform(get("/api").header("Authorization", token(admin)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.rol").value("GERENTE"))
+                .andExpect(jsonPath("$.rol").value("ADMIN"))
                 .andExpect(jsonPath("$._links.citas.href").exists())
                 .andExpect(jsonPath("$._links.expedientes.href").exists())
                 .andExpect(jsonPath("$._links.ventas.href").exists())

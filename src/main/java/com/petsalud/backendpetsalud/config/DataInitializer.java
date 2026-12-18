@@ -20,8 +20,8 @@ public class DataInitializer {
     @Bean
     CommandLineRunner cargarUsuariosDemo(UsuarioRepository repo, PasswordEncoder encoder) {
         return args -> {
-            crear(repo, encoder, "gerente@petsalud.cl", "Gerente123!", "Gina", "Gerente", Rol.GERENTE);
-            crear(repo, encoder, "empleado@petsalud.cl", "Empleado123!", "Esteban", "Empleado", Rol.EMPLEADO);
+            crear(repo, encoder, "admin@petsalud.cl", "Admin123!", "Andrea", "Admin", Rol.ADMIN);
+            crear(repo, encoder, "veterinario@petsalud.cl", "Veterinario123!", "Esteban", "Veterinario", Rol.VETERINARIO);
             crear(repo, encoder, "cliente@petsalud.cl", "Cliente123!", "Camila", "Cliente", Rol.CLIENTE);
         };
     }

@@ -25,7 +25,7 @@ import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.methodOn;
 public class ApiRootController {
 
     @Operation(summary = "Explorar la API desde la raíz",
-            description = "Devuelve enlaces a los recursos disponibles según el rol del usuario autenticado: el personal ve citas y expedientes, el gerente además ve las ventas, y el cliente ve enlaces a sus propias mascotas, compras y recompensas. Incluye enlaces a la documentación OpenAPI.")
+            description = "Devuelve enlaces a los recursos disponibles según el rol del usuario autenticado: el personal ve citas y expedientes, el administrador además ve las ventas, y el cliente ve enlaces a sus propias mascotas, compras y recompensas. Incluye enlaces a la documentación OpenAPI.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Raíz de la API con enlaces HATEOAS"),
             @ApiResponse(responseCode = "401", description = "No autenticado: token ausente, inválido o expirado")
@@ -33,8 +33,8 @@ public class ApiRootController {
     @PreAuthorize("isAuthenticated()")
     @GetMapping
     public ResponseEntity<RaizApiModel> raiz(Authentication authentication) {
-        boolean gerente = tieneRol(authentication, "ROLE_GERENTE");
-        boolean personal = gerente || tieneRol(authentication, "ROLE_EMPLEADO");
+        boolean admin = tieneRol(authentication, "ROLE_ADMIN");
+        boolean personal = admin || tieneRol(authentication, "ROLE_VETERINARIO");
 
         String rol = authentication.getAuthorities().stream()
                 .map(a -> a.getAuthority().replace("ROLE_", ""))
@@ -47,7 +47,7 @@ public class ApiRootController {
             raiz.add(linkTo(methodOn(CitaController.class).listarTodasLasCitas()).withRel("citas"));
             raiz.add(linkTo(methodOn(ExpedienteMedicoController.class).listarTodosLosRegistros()).withRel("expedientes"));
         }
-        if (gerente) {
+        if (admin) {
             raiz.add(linkTo(methodOn(VentaController.class).listarTodasLasVentas()).withRel("ventas"));
             raiz.add(linkTo(methodOn(UsuarioController.class).listarUsuarios()).withRel("usuarios"));
         }

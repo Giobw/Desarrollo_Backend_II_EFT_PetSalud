@@ -44,7 +44,7 @@ public class ExpedienteMedicoController {
     }
 
     @Operation(summary = "Agregar un registro al expediente",
-            description = "Agrega un registro clínico a una mascota. Solo un veterinario (rol EMPLEADO) puede ser el autor; descripción y diagnóstico son obligatorios.")
+            description = "Agrega un registro clínico a una mascota. Solo un veterinario (rol VETERINARIO) puede ser el autor; descripción y diagnóstico son obligatorios.")
     @ApiResponses({
             @ApiResponse(responseCode = "201", description = "Registro creado, con enlaces HATEOAS",
                     content = @Content(mediaType = "application/hal+json",
@@ -74,12 +74,12 @@ public class ExpedienteMedicoController {
   },
   "veterinario": {
     "id": 2,
-    "email": "empleado@petsalud.cl",
+    "email": "veterinario@petsalud.cl",
     "nombre": "Esteban",
-    "apellido": "Empleado",
+    "apellido": "Veterinario",
     "telefono": null,
     "direccion": null,
-    "rol": "EMPLEADO"
+    "rol": "VETERINARIO"
   },
   "_links": {
     "self": {
@@ -110,11 +110,11 @@ public class ExpedienteMedicoController {
             @ApiResponse(responseCode = "403", description = "Sin permiso: el rol del usuario no permite esta operación", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorRespuesta.class),
                     examples = @ExampleObject(name = "Error 403", value = "{\"status\": 403, \"mensaje\": \"Acceso denegado: no tienes permisos para este recurso\"}")))
     })
-    @PreAuthorize("hasAnyRole('EMPLEADO','GERENTE')")
+    @PreAuthorize("hasAnyRole('VETERINARIO','ADMIN')")
     @PostMapping
     public ResponseEntity<EntityModel<ExpedienteMedico>> agregarRegistro(
             @Parameter(description = "Id de la mascota", example = "1") @RequestParam Long mascotaId,
-            @Parameter(description = "Id del veterinario autor (rol EMPLEADO)", example = "2") @RequestParam Long veterinarioId,
+            @Parameter(description = "Id del veterinario autor (rol VETERINARIO)", example = "2") @RequestParam Long veterinarioId,
             @RequestBody ExpedienteMedico registro) {
         ExpedienteMedico nuevoRegistro = expedienteMedicoService.agregarRegistro(mascotaId, veterinarioId, registro);
         EntityModel<ExpedienteMedico> modelo = expedienteAssembler.toModel(nuevoRegistro);
@@ -155,12 +155,12 @@ public class ExpedienteMedicoController {
         },
         "veterinario": {
           "id": 2,
-          "email": "empleado@petsalud.cl",
+          "email": "veterinario@petsalud.cl",
           "nombre": "Esteban",
-          "apellido": "Empleado",
+          "apellido": "Veterinario",
           "telefono": null,
           "direccion": null,
-          "rol": "EMPLEADO"
+          "rol": "VETERINARIO"
         },
         "_links": {
           "self": {
@@ -197,7 +197,7 @@ public class ExpedienteMedicoController {
             @ApiResponse(responseCode = "403", description = "Sin permiso: el rol del usuario no permite esta operación", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorRespuesta.class),
                     examples = @ExampleObject(name = "Error 403", value = "{\"status\": 403, \"mensaje\": \"Acceso denegado: no tienes permisos para este recurso\"}")))
     })
-    @PreAuthorize("hasAnyRole('EMPLEADO','GERENTE')")
+    @PreAuthorize("hasAnyRole('VETERINARIO','ADMIN')")
     @GetMapping
     public ResponseEntity<CollectionModel<EntityModel<ExpedienteMedico>>> listarTodosLosRegistros() {
         return ResponseEntity.ok(coleccion(expedienteMedicoService.listarTodosLosRegistros(),
@@ -235,12 +235,12 @@ public class ExpedienteMedicoController {
   },
   "veterinario": {
     "id": 2,
-    "email": "empleado@petsalud.cl",
+    "email": "veterinario@petsalud.cl",
     "nombre": "Esteban",
-    "apellido": "Empleado",
+    "apellido": "Veterinario",
     "telefono": null,
     "direccion": null,
-    "rol": "EMPLEADO"
+    "rol": "VETERINARIO"
   },
   "_links": {
     "self": {
@@ -270,7 +270,7 @@ public class ExpedienteMedicoController {
                     examples = @ExampleObject(name = "Error 403", value = "{\"status\": 403, \"mensaje\": \"Acceso denegado: no tienes permisos para este recurso\"}"))),
             @ApiResponse(responseCode = "404", description = "El recurso solicitado no existe", content = @Content)
     })
-    @PreAuthorize("hasAnyRole('EMPLEADO','GERENTE')")
+    @PreAuthorize("hasAnyRole('VETERINARIO','ADMIN')")
     @GetMapping("/{id}")
     public ResponseEntity<EntityModel<ExpedienteMedico>> obtenerRegistroPorId(
             @Parameter(description = "Id del registro", example = "1") @PathVariable Long id) {
@@ -289,7 +289,7 @@ public class ExpedienteMedicoController {
             @ApiResponse(responseCode = "403", description = "Sin permiso: el rol del usuario no permite esta operación", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorRespuesta.class),
                     examples = @ExampleObject(name = "Error 403", value = "{\"status\": 403, \"mensaje\": \"Acceso denegado: no tienes permisos para este recurso\"}")))
     })
-    @PreAuthorize("hasAnyRole('EMPLEADO','GERENTE') or @seguridad.esPropietarioMascota(authentication, #mascotaId)")
+    @PreAuthorize("hasAnyRole('VETERINARIO','ADMIN') or @seguridad.esPropietarioMascota(authentication, #mascotaId)")
     @GetMapping("/mascota/{mascotaId}")
     public ResponseEntity<CollectionModel<EntityModel<ExpedienteMedico>>> listarRegistrosPorMascota(
             @Parameter(description = "Id de la mascota", example = "1") @PathVariable Long mascotaId) {
@@ -298,7 +298,7 @@ public class ExpedienteMedicoController {
     }
 
     @Operation(summary = "Eliminar un registro",
-            description = "Elimina un registro clínico. Solo el GERENTE puede hacerlo.")
+            description = "Elimina un registro clínico. Solo el ADMIN puede hacerlo.")
     @ApiResponses({
             @ApiResponse(responseCode = "204", description = "Registro eliminado", content = @Content),
             @ApiResponse(responseCode = "401", description = "No autenticado: token ausente, inválido o expirado", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorRespuesta.class),
@@ -306,7 +306,7 @@ public class ExpedienteMedicoController {
             @ApiResponse(responseCode = "403", description = "Sin permiso: el rol del usuario no permite esta operación", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorRespuesta.class),
                     examples = @ExampleObject(name = "Error 403", value = "{\"status\": 403, \"mensaje\": \"Acceso denegado: no tienes permisos para este recurso\"}")))
     })
-    @PreAuthorize("hasRole('GERENTE')")
+    @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> eliminarRegistro(
             @Parameter(description = "Id del registro", example = "1") @PathVariable Long id) {

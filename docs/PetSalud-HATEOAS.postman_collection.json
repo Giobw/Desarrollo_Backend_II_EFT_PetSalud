@@ -43,7 +43,7 @@
       "name": "1. Autenticación",
       "item": [
         {
-          "name": "Login GERENTE",
+          "name": "Login ADMIN",
           "request": {
             "method": "POST",
             "header": [
@@ -55,7 +55,7 @@
             "url": "{{base}}/api/auth/login",
             "body": {
               "mode": "raw",
-              "raw": "{\"email\": \"gerente@petsalud.cl\", \"password\": \"Gerente123!\"}"
+              "raw": "{\"email\": \"admin@petsalud.cl\", \"password\": \"Admin123!\"}"
             }
           },
           "event": [
@@ -65,14 +65,14 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Status 200', () => pm.response.to.have.status(200));",
-                  "pm.collectionVariables.set('tokenGerente', pm.response.json().token);"
+                  "pm.collectionVariables.set('tokenAdmin', pm.response.json().token);"
                 ]
               }
             }
           ]
         },
         {
-          "name": "Login EMPLEADO",
+          "name": "Login VETERINARIO",
           "request": {
             "method": "POST",
             "header": [
@@ -84,7 +84,7 @@
             "url": "{{base}}/api/auth/login",
             "body": {
               "mode": "raw",
-              "raw": "{\"email\": \"empleado@petsalud.cl\", \"password\": \"Empleado123!\"}"
+              "raw": "{\"email\": \"veterinario@petsalud.cl\", \"password\": \"Veterinario123!\"}"
             }
           },
           "event": [
@@ -94,7 +94,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Status 200', () => pm.response.to.have.status(200));",
-                  "pm.collectionVariables.set('tokenEmpleado', pm.response.json().token);"
+                  "pm.collectionVariables.set('tokenVeterinario', pm.response.json().token);"
                 ]
               }
             }
@@ -130,13 +130,13 @@
           ]
         },
         {
-          "name": "Ids de usuarios (GERENTE)",
+          "name": "Ids de usuarios (ADMIN)",
           "request": {
             "method": "GET",
             "header": [
               {
                 "key": "Authorization",
-                "value": "Bearer {{tokenGerente}}"
+                "value": "Bearer {{tokenAdmin}}"
               }
             ],
             "url": "{{base}}/api/usuarios"
@@ -151,7 +151,7 @@
                   "const lista = pm.response.json();",
                   "const buscar = (email) => lista.find(u => u.email === email).id;",
                   "pm.collectionVariables.set('clienteId', buscar('cliente@petsalud.cl'));",
-                  "pm.collectionVariables.set('empleadoId', buscar('empleado@petsalud.cl'));"
+                  "pm.collectionVariables.set('veterinarioId', buscar('veterinario@petsalud.cl'));"
                 ]
               }
             }
@@ -194,13 +194,13 @@
           ]
         },
         {
-          "name": "GET /api (GERENTE)",
+          "name": "GET /api (ADMIN)",
           "request": {
             "method": "GET",
             "header": [
               {
                 "key": "Authorization",
-                "value": "Bearer {{tokenGerente}}"
+                "value": "Bearer {{tokenAdmin}}"
               }
             ],
             "url": "{{base}}/api"
@@ -230,7 +230,7 @@
       "name": "3. Productos",
       "item": [
         {
-          "name": "POST /api/productos (EMPLEADO) -> 201",
+          "name": "POST /api/productos (VETERINARIO) -> 201",
           "request": {
             "method": "POST",
             "header": [
@@ -240,7 +240,7 @@
               },
               {
                 "key": "Authorization",
-                "value": "Bearer {{tokenEmpleado}}"
+                "value": "Bearer {{tokenVeterinario}}"
               }
             ],
             "url": "{{base}}/api/productos",
@@ -434,16 +434,16 @@
       "name": "5. Citas",
       "item": [
         {
-          "name": "POST /api/citas (EMPLEADO) -> 201",
+          "name": "POST /api/citas (VETERINARIO) -> 201",
           "request": {
             "method": "POST",
             "header": [
               {
                 "key": "Authorization",
-                "value": "Bearer {{tokenEmpleado}}"
+                "value": "Bearer {{tokenVeterinario}}"
               }
             ],
-            "url": "{{base}}/api/citas?mascotaId={{mascotaId}}&veterinarioId={{empleadoId}}&fechaHora={{fechaCita}}&motivo=Control anual"
+            "url": "{{base}}/api/citas?mascotaId={{mascotaId}}&veterinarioId={{veterinarioId}}&fechaHora={{fechaCita}}&motivo=Control anual"
           },
           "event": [
             {
@@ -483,7 +483,7 @@
             "header": [
               {
                 "key": "Authorization",
-                "value": "Bearer {{tokenEmpleado}}"
+                "value": "Bearer {{tokenVeterinario}}"
               }
             ],
             "url": "{{base}}/api/citas/{{citaId}}"
@@ -519,7 +519,7 @@
             "header": [
               {
                 "key": "Authorization",
-                "value": "Bearer {{tokenEmpleado}}"
+                "value": "Bearer {{tokenVeterinario}}"
               }
             ],
             "url": "{{linkMascota}}"
@@ -544,7 +544,7 @@
             "header": [
               {
                 "key": "Authorization",
-                "value": "Bearer {{tokenEmpleado}}"
+                "value": "Bearer {{tokenVeterinario}}"
               }
             ],
             "url": "{{base}}/api/citas"
@@ -595,7 +595,7 @@
             "header": [
               {
                 "key": "Authorization",
-                "value": "Bearer {{tokenEmpleado}}"
+                "value": "Bearer {{tokenVeterinario}}"
               }
             ],
             "url": "{{base}}/api/citas/{{citaId}}/estado?estado=Completada"
@@ -619,7 +619,7 @@
       "name": "6. Expedientes",
       "item": [
         {
-          "name": "POST /api/expedientes (EMPLEADO) -> 201",
+          "name": "POST /api/expedientes (VETERINARIO) -> 201",
           "request": {
             "method": "POST",
             "header": [
@@ -629,10 +629,10 @@
               },
               {
                 "key": "Authorization",
-                "value": "Bearer {{tokenEmpleado}}"
+                "value": "Bearer {{tokenVeterinario}}"
               }
             ],
-            "url": "{{base}}/api/expedientes?mascotaId={{mascotaId}}&veterinarioId={{empleadoId}}",
+            "url": "{{base}}/api/expedientes?mascotaId={{mascotaId}}&veterinarioId={{veterinarioId}}",
             "body": {
               "mode": "raw",
               "raw": "{\"descripcion\": \"Control anual de rutina\", \"diagnostico\": \"Buen estado general\", \"tratamiento\": \"Vacuna antirrábica\"}"
@@ -665,7 +665,7 @@
             "header": [
               {
                 "key": "Authorization",
-                "value": "Bearer {{tokenEmpleado}}"
+                "value": "Bearer {{tokenVeterinario}}"
               }
             ],
             "url": "{{base}}/api/expedientes"
@@ -692,7 +692,7 @@
             "header": [
               {
                 "key": "Authorization",
-                "value": "Bearer {{tokenEmpleado}}"
+                "value": "Bearer {{tokenVeterinario}}"
               }
             ],
             "url": "{{base}}/api/expedientes/{{expedienteId}}"
@@ -759,13 +759,13 @@
           ]
         },
         {
-          "name": "GET /api/ventas/{id} (EMPLEADO)",
+          "name": "GET /api/ventas/{id} (VETERINARIO)",
           "request": {
             "method": "GET",
             "header": [
               {
                 "key": "Authorization",
-                "value": "Bearer {{tokenEmpleado}}"
+                "value": "Bearer {{tokenVeterinario}}"
               }
             ],
             "url": "{{base}}/api/ventas/{{ventaId}}"
@@ -789,13 +789,13 @@
           ]
         },
         {
-          "name": "GET /api/ventas (GERENTE, colección)",
+          "name": "GET /api/ventas (ADMIN, colección)",
           "request": {
             "method": "GET",
             "header": [
               {
                 "key": "Authorization",
-                "value": "Bearer {{tokenGerente}}"
+                "value": "Bearer {{tokenAdmin}}"
               }
             ],
             "url": "{{base}}/api/ventas"
@@ -845,7 +845,7 @@
       "name": "8. Recompensas",
       "item": [
         {
-          "name": "POST /api/recompensas/usuario/{id} (EMPLEADO) -> 201",
+          "name": "POST /api/recompensas/usuario/{id} (VETERINARIO) -> 201",
           "request": {
             "method": "POST",
             "header": [
@@ -855,7 +855,7 @@
               },
               {
                 "key": "Authorization",
-                "value": "Bearer {{tokenEmpleado}}"
+                "value": "Bearer {{tokenVeterinario}}"
               }
             ],
             "url": "{{base}}/api/recompensas/usuario/{{clienteId}}",
@@ -889,7 +889,7 @@
             "header": [
               {
                 "key": "Authorization",
-                "value": "Bearer {{tokenEmpleado}}"
+                "value": "Bearer {{tokenVeterinario}}"
               }
             ],
             "url": "{{base}}/api/recompensas/{{recompensaId}}"
@@ -906,6 +906,279 @@
                   "pm.test('Enlace self', () => pm.expect(j._links['self'].href).to.be.a('string'));",
                   "pm.test('Enlace usuario', () => pm.expect(j._links['usuario'].href).to.be.a('string'));",
                   "pm.test('Enlace recompensas-usuario', () => pm.expect(j._links['recompensas-usuario'].href).to.be.a('string'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "9. Gestión del caso: reportes, recordatorios y reglas de expedientes",
+      "item": [
+        {
+          "name": "GET /api/reportes/productos-mas-vendidos (ADMIN) -> 200",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAdmin}}"
+              }
+            ],
+            "url": "{{base}}/api/reportes/productos-mas-vendidos?limite=3"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('Es una lista de máximo 3 productos', () => { pm.expect(j).to.be.an('array'); pm.expect(j.length).to.be.at.most(3); });",
+                  "pm.test('Cada fila trae nombre y unidades vendidas', () => j.forEach(f => { pm.expect(f.nombre).to.be.a('string'); pm.expect(f.unidadesVendidas).to.be.a('number'); }));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /api/reportes/productos-mas-vendidos (limite 0) -> 400",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAdmin}}"
+              }
+            ],
+            "url": "{{base}}/api/reportes/productos-mas-vendidos?limite=0"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Esquema uniforme de error', () => { const j = pm.response.json(); pm.expect(j.status).to.eql(400); pm.expect(j.mensaje).to.be.a('string'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /api/reportes/productos-mas-vendidos (CLIENTE) -> 403",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenCliente}}"
+              }
+            ],
+            "url": "{{base}}/api/reportes/productos-mas-vendidos"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /api/reportes/reposicion-sugerida (ADMIN) -> 200",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAdmin}}"
+              }
+            ],
+            "url": "{{base}}/api/reportes/reposicion-sugerida?umbral=1000&meta=2000"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('Es una lista', () => pm.expect(j).to.be.an('array'));",
+                  "pm.test('La cantidad sugerida lleva el stock hasta la meta', () => j.forEach(f => pm.expect(f.stockActual + f.cantidadSugerida).to.eql(2000)));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /api/reportes/reposicion-sugerida (VETERINARIO) -> 403",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenVeterinario}}"
+              }
+            ],
+            "url": "{{base}}/api/reportes/reposicion-sugerida"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /api/recordatorios/citas (VETERINARIO) -> 200",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenVeterinario}}"
+              }
+            ],
+            "url": "{{base}}/api/recordatorios/citas?horas=720"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('Informa horas y recordatorios enviados', () => { pm.expect(j.horas).to.eql(720); pm.expect(j.recordatoriosEnviados).to.be.a('number'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /api/recordatorios/citas (CLIENTE) -> 403",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenCliente}}"
+              }
+            ],
+            "url": "{{base}}/api/recordatorios/citas"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /api/expedientes sin tratamiento (VETERINARIO) -> 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenVeterinario}}"
+              }
+            ],
+            "url": "{{base}}/api/expedientes?mascotaId={{mascotaId}}&veterinarioId={{veterinarioId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"descripcion\": \"Control anual de rutina\", \"diagnostico\": \"Buen estado general\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('El mensaje indica que falta el tratamiento', () => pm.expect(pm.response.json().mensaje).to.include('tratamiento'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /api/expedientes (CLIENTE) -> 403",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenCliente}}"
+              }
+            ],
+            "url": "{{base}}/api/expedientes?mascotaId={{mascotaId}}&veterinarioId={{veterinarioId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"descripcion\": \"x\", \"diagnostico\": \"y\", \"tratamiento\": \"z\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /api/recompensas/usuario/{id} (CLIENTE) -> puntos por compra",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenCliente}}"
+              }
+            ],
+            "url": "{{base}}/api/recompensas/usuario/{{clienteId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('Hay recompensas del cliente', () => pm.expect(j._embedded.recompensas.length).to.be.at.least(1));"
                 ]
               }
             }

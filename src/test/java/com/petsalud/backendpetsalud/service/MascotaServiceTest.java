@@ -1,5 +1,7 @@
 package com.petsalud.backendpetsalud.service;
 
+import com.petsalud.backendpetsalud.entity.Cita;
+import com.petsalud.backendpetsalud.entity.ExpedienteMedico;
 import com.petsalud.backendpetsalud.entity.Mascota;
 import com.petsalud.backendpetsalud.entity.Rol;
 import com.petsalud.backendpetsalud.entity.Usuario;
@@ -158,6 +160,32 @@ class MascotaServiceTest {
         assertEquals("Luna II", actualizada.getNombre());
         assertEquals("Persa", actualizada.getRaza());
         assertEquals(LocalDate.of(2022, 5, 10), actualizada.getFechaNacimiento());
+    }
+
+    @Test
+    @DisplayName("Actualizar una mascota conserva su propietario, sus citas y sus expedientes")
+    void actualizarMascota_conservaAsociacionesExistentes() {
+        Cita cita = Cita.builder().id(100L).motivo("Control anual").build();
+        ExpedienteMedico expediente = ExpedienteMedico.builder().id(200L).descripcion("Control").build();
+        Mascota existente = mascotaValida();
+        existente.setId(5L);
+        existente.setPropietario(propietario);
+        existente.setCitas(List.of(cita));
+        existente.setExpedientesMedicos(List.of(expediente));
+        when(mascotaRepository.findById(5L)).thenReturn(Optional.of(existente));
+
+        // Los datos nuevos llegan sin asociaciones (como en el cuerpo de un PUT)
+        Mascota cambios = Mascota.builder().nombre("Luna Maria").especie("Gato").raza("Persa").sexo("Hembra").build();
+
+        Mascota resultado = mascotaService.actualizarMascota(5L, cambios);
+
+        assertEquals("Luna Maria", resultado.getNombre());
+        assertEquals("Persa", resultado.getRaza());
+        assertSame(propietario, resultado.getPropietario());
+        assertEquals(1, resultado.getCitas().size());
+        assertSame(cita, resultado.getCitas().get(0));
+        assertEquals(1, resultado.getExpedientesMedicos().size());
+        assertSame(expediente, resultado.getExpedientesMedicos().get(0));
     }
 
     @Test

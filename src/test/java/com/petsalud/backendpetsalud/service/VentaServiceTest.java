@@ -1,16 +1,20 @@
 package com.petsalud.backendpetsalud.service;
 
+import com.petsalud.backendpetsalud.dto.ProductoVendidoResponse;
 import com.petsalud.backendpetsalud.entity.Producto;
+import com.petsalud.backendpetsalud.entity.Recompensa;
 import com.petsalud.backendpetsalud.entity.Rol;
 import com.petsalud.backendpetsalud.entity.Usuario;
 import com.petsalud.backendpetsalud.entity.Venta;
 import com.petsalud.backendpetsalud.repository.ProductoRepository;
+import com.petsalud.backendpetsalud.repository.RecompensaRepository;
 import com.petsalud.backendpetsalud.repository.UsuarioRepository;
 import com.petsalud.backendpetsalud.repository.VentaRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -38,6 +42,8 @@ class VentaServiceTest {
     private UsuarioRepository usuarioRepository;
     @Mock
     private ProductoRepository productoRepository;
+    @Mock
+    private RecompensaRepository recompensaRepository;
 
     @InjectMocks
     private VentaServiceImpl ventaService;
@@ -216,5 +222,74 @@ class VentaServiceTest {
     void listarTodasLasVentas_devuelveTodas() {
         when(ventaRepository.findAll()).thenReturn(List.of(new Venta()));
         assertEquals(1, ventaService.listarTodasLasVentas().size());
+    }
+
+    @Test
+    @DisplayName("Fidelización: una compra de $12.000 suma 12 puntos al cliente")
+    void realizarVenta_acumulaPuntosPorCompra() {
+        Producto a = producto(1L, "Shampoo", "5000", 3);
+        Producto b = producto(2L, "Collar", "7000", 2);
+        List<Long> ids = List.of(1L, 2L);
+        when(productoRepository.findAllById(ids)).thenReturn(Arrays.asList(a, b));
+
+        ventaService.realizarVenta(1L, ids);
+
+        ArgumentCaptor<Recompensa> captor = ArgumentCaptor.forClass(Recompensa.class);
+        verify(recompensaRepository, times(1)).save(captor.capture());
+        assertEquals(12, captor.getValue().getPuntos());
+        assertSame(cliente, captor.getValue().getUsuario());
+    }
+
+    @Test
+    @DisplayName("Fidelización: una compra menor a $1.000 no genera puntos")
+    void realizarVenta_compraMuyPequena_noGeneraPuntos() {
+        Producto barato = producto(1L, "Golosina", "500", 5);
+        when(productoRepository.findAllById(List.of(1L))).thenReturn(List.of(barato));
+
+        ventaService.realizarVenta(1L, List.of(1L));
+
+        verify(recompensaRepository, never()).save(any(Recompensa.class));
+    }
+
+    @Test
+    @DisplayName("Fidelización: si la venta falla por falta de stock no se otorgan puntos")
+    void realizarVenta_sinStock_noOtorgaPuntos() {
+        Producto agotado = producto(1L, "Alimento", "9000", 0);
+        when(productoRepository.findAllById(List.of(1L))).thenReturn(List.of(agotado));
+
+        assertThrows(IllegalArgumentException.class, () -> ventaService.realizarVenta(1L, List.of(1L)));
+        verify(recompensaRepository, never()).save(any(Recompensa.class));
+    }
+
+    @Test
+    @DisplayName("Reporte: los productos se ordenan de más a menos vendidos y se respeta el límite")
+    void productosMasVendidos_ordenaYLimita() {
+        Producto a = producto(1L, "Shampoo", "5000", 3);
+        Producto b = producto(2L, "Collar", "7000", 2);
+        Producto c = producto(3L, "Correa", "4000", 9);
+        when(ventaRepository.findAll()).thenReturn(List.of(
+                Venta.builder().productos(Arrays.asList(a, b)).build(),
+                Venta.builder().productos(Arrays.asList(b, c)).build(),
+                Venta.builder().productos(Arrays.asList(b)).build()));
+
+        List<ProductoVendidoResponse> top = ventaService.productosMasVendidos(2);
+
+        assertEquals(2, top.size());
+        assertEquals("Collar", top.get(0).nombre());
+        assertEquals(3L, top.get(0).unidadesVendidas());
+        assertEquals(1L, top.get(1).unidadesVendidas());
+    }
+
+    @Test
+    @DisplayName("Reporte: sin ventas devuelve una lista vacía")
+    void productosMasVendidos_sinVentas_devuelveVacio() {
+        when(ventaRepository.findAll()).thenReturn(List.of());
+        assertTrue(ventaService.productosMasVendidos(5).isEmpty());
+    }
+
+    @Test
+    @DisplayName("Reporte: un límite menor o igual a cero es inválido")
+    void productosMasVendidos_limiteInvalido_lanzaExcepcion() {
+        assertThrows(IllegalArgumentException.class, () -> ventaService.productosMasVendidos(0));
     }
 }

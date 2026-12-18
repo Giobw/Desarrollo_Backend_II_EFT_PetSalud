@@ -22,7 +22,7 @@ class EntidadesTest {
     @DisplayName("Cita: se construye con mascota, veterinario, fecha, motivo y estado")
     void cita_seConstruyeConSusRelaciones() {
         Mascota mascota = Mascota.builder().id(1L).nombre("Luna").build();
-        Usuario vet = Usuario.builder().id(2L).rol(Rol.EMPLEADO).build();
+        Usuario vet = Usuario.builder().id(2L).rol(Rol.VETERINARIO).build();
         LocalDateTime fecha = LocalDateTime.now().plusDays(2);
 
         Cita cita = Cita.builder().id(9L).fechaHora(fecha).estado("Agendada").motivo("Control")
@@ -47,7 +47,7 @@ class EntidadesTest {
     @Test
     @DisplayName("ExpedienteMedico: registra diagnóstico, tratamiento y veterinario responsable")
     void expediente_registroCompleto() {
-        Usuario vet = Usuario.builder().id(2L).rol(Rol.EMPLEADO).build();
+        Usuario vet = Usuario.builder().id(2L).rol(Rol.VETERINARIO).build();
         Mascota mascota = Mascota.builder().id(1L).build();
 
         ExpedienteMedico exp = ExpedienteMedico.builder().descripcion("Control").diagnostico("Sano")
@@ -135,6 +135,6 @@ class EntidadesTest {
     @DisplayName("Rol: el sistema define los tres perfiles del caso")
     void rol_tresPerfiles() {
         assertEquals(3, Rol.values().length);
-        assertEquals(Rol.GERENTE, Rol.valueOf("GERENTE"));
+        assertEquals(Rol.ADMIN, Rol.valueOf("ADMIN"));
     }
 }

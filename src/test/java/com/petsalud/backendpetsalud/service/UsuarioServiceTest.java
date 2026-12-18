@@ -62,12 +62,12 @@ class UsuarioServiceTest {
     }
 
     @Test
-    @DisplayName("Un rol explícito (alta hecha por el gerente) se conserva")
+    @DisplayName("Un rol explícito (alta hecha por el admin) se conserva")
     void registrarUsuario_conRolExplicito_loConserva() {
-        Usuario empleado = nuevoUsuario();
-        empleado.setRol(Rol.EMPLEADO);
+        Usuario veterinario = nuevoUsuario();
+        veterinario.setRol(Rol.VETERINARIO);
 
-        assertEquals(Rol.EMPLEADO, usuarioService.registrarUsuario(empleado).getRol());
+        assertEquals(Rol.VETERINARIO, usuarioService.registrarUsuario(veterinario).getRol());
     }
 
     @Test

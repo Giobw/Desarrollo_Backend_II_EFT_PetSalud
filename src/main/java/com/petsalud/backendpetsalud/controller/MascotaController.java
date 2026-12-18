@@ -93,7 +93,7 @@ public class MascotaController {
             @ApiResponse(responseCode = "403", description = "Sin permiso: el rol del usuario no permite esta operación", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorRespuesta.class),
                     examples = @ExampleObject(name = "Error 403", value = "{\"status\": 403, \"mensaje\": \"Acceso denegado: no tienes permisos para este recurso\"}")))
     })
-    @PreAuthorize("hasAnyRole('EMPLEADO','GERENTE') or @seguridad.esUsuario(authentication, #propietarioId)")
+    @PreAuthorize("hasAnyRole('VETERINARIO','ADMIN') or @seguridad.esUsuario(authentication, #propietarioId)")
     @PostMapping("/propietario/{propietarioId}")
     public ResponseEntity<EntityModel<Mascota>> registrarMascota(
             @Parameter(description = "Id del propietario (usuario)", example = "3") @PathVariable Long propietarioId,
@@ -156,7 +156,7 @@ public class MascotaController {
                     examples = @ExampleObject(name = "Error 403", value = "{\"status\": 403, \"mensaje\": \"Acceso denegado: no tienes permisos para este recurso\"}"))),
             @ApiResponse(responseCode = "404", description = "El recurso solicitado no existe", content = @Content)
     })
-    @PreAuthorize("hasAnyRole('EMPLEADO','GERENTE') or @seguridad.esPropietarioMascota(authentication, #id)")
+    @PreAuthorize("hasAnyRole('VETERINARIO','ADMIN') or @seguridad.esPropietarioMascota(authentication, #id)")
     @GetMapping("/{id}")
     public ResponseEntity<EntityModel<Mascota>> obtenerMascotaPorId(
             @Parameter(description = "Id de la mascota", example = "1") @PathVariable Long id) {
@@ -177,7 +177,7 @@ public class MascotaController {
             @ApiResponse(responseCode = "403", description = "Sin permiso: el rol del usuario no permite esta operación", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorRespuesta.class),
                     examples = @ExampleObject(name = "Error 403", value = "{\"status\": 403, \"mensaje\": \"Acceso denegado: no tienes permisos para este recurso\"}")))
     })
-    @PreAuthorize("hasAnyRole('EMPLEADO','GERENTE') or @seguridad.esPropietarioMascota(authentication, #id)")
+    @PreAuthorize("hasAnyRole('VETERINARIO','ADMIN') or @seguridad.esPropietarioMascota(authentication, #id)")
     @PutMapping("/{id}")
     public ResponseEntity<EntityModel<Mascota>> actualizarMascota(
             @Parameter(description = "Id de la mascota", example = "1") @PathVariable Long id,
@@ -195,7 +195,7 @@ public class MascotaController {
             @ApiResponse(responseCode = "403", description = "Sin permiso: el rol del usuario no permite esta operación", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorRespuesta.class),
                     examples = @ExampleObject(name = "Error 403", value = "{\"status\": 403, \"mensaje\": \"Acceso denegado: no tienes permisos para este recurso\"}")))
     })
-    @PreAuthorize("hasAnyRole('EMPLEADO','GERENTE') or @seguridad.esPropietarioMascota(authentication, #id)")
+    @PreAuthorize("hasAnyRole('VETERINARIO','ADMIN') or @seguridad.esPropietarioMascota(authentication, #id)")
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> eliminarMascota(
             @Parameter(description = "Id de la mascota", example = "1") @PathVariable Long id) {
@@ -212,7 +212,7 @@ public class MascotaController {
             @ApiResponse(responseCode = "403", description = "Sin permiso: el rol del usuario no permite esta operación", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorRespuesta.class),
                     examples = @ExampleObject(name = "Error 403", value = "{\"status\": 403, \"mensaje\": \"Acceso denegado: no tienes permisos para este recurso\"}")))
     })
-    @PreAuthorize("hasAnyRole('EMPLEADO','GERENTE') or @seguridad.esUsuario(authentication, #propietarioId)")
+    @PreAuthorize("hasAnyRole('VETERINARIO','ADMIN') or @seguridad.esUsuario(authentication, #propietarioId)")
     @GetMapping("/propietario/{propietarioId}")
     public ResponseEntity<CollectionModel<EntityModel<Mascota>>> listarMascotasPorPropietario(
             @Parameter(description = "Id del propietario (usuario)", example = "3") @PathVariable Long propietarioId) {

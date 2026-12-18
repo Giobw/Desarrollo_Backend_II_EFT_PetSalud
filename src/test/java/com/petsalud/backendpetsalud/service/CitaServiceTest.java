@@ -2,10 +2,12 @@ package com.petsalud.backendpetsalud.service;
 
 import com.petsalud.backendpetsalud.entity.Cita;
 import com.petsalud.backendpetsalud.entity.Mascota;
+import com.petsalud.backendpetsalud.entity.Notificacion;
 import com.petsalud.backendpetsalud.entity.Rol;
 import com.petsalud.backendpetsalud.entity.Usuario;
 import com.petsalud.backendpetsalud.repository.CitaRepository;
 import com.petsalud.backendpetsalud.repository.MascotaRepository;
+import com.petsalud.backendpetsalud.repository.NotificacionRepository;
 import com.petsalud.backendpetsalud.repository.UsuarioRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -39,6 +41,8 @@ class CitaServiceTest {
     private MascotaRepository mascotaRepository;
     @Mock
     private UsuarioRepository usuarioRepository;
+    @Mock
+    private NotificacionRepository notificacionRepository;
 
     @InjectMocks
     private CitaServiceImpl citaService;
@@ -51,7 +55,7 @@ class CitaServiceTest {
     void setUp() {
         Usuario dueno = Usuario.builder().id(1L).email("dueno@correo.cl").rol(Rol.CLIENTE).build();
         mascota = Mascota.builder().id(10L).nombre("Firulais").especie("Perro").propietario(dueno).build();
-        veterinario = Usuario.builder().id(20L).email("vet@petsalud.cl").rol(Rol.EMPLEADO).build();
+        veterinario = Usuario.builder().id(20L).email("vet@petsalud.cl").rol(Rol.VETERINARIO).build();
         futuro = LocalDateTime.now().plusDays(3);
 
         when(mascotaRepository.findById(10L)).thenReturn(Optional.of(mascota));
@@ -269,5 +273,41 @@ class CitaServiceTest {
                 () -> citaService.cancelarCita(5L));
         assertEquals("No se puede cancelar una cita completada", ex.getMessage());
         assertEquals("Completada", cita.getEstado());
+    }
+
+    @Test
+    @DisplayName("Recordatorios: crea una notificación para el dueño de cada cita agendada próxima")
+    void enviarRecordatorios_citasAgendadas_creaNotificaciones() {
+        Cita proxima = Cita.builder().mascota(mascota).veterinario(veterinario)
+                .fechaHora(LocalDateTime.now().plusHours(5)).motivo("Vacuna").estado("Agendada").build();
+        Cita cancelada = Cita.builder().mascota(mascota).veterinario(veterinario)
+                .fechaHora(LocalDateTime.now().plusHours(6)).motivo("Control").estado("Cancelada").build();
+        when(citaRepository.findByFechaHoraBetween(any(LocalDateTime.class), any(LocalDateTime.class)))
+                .thenReturn(List.of(proxima, cancelada));
+
+        int enviados = citaService.enviarRecordatoriosDeCitas(24);
+
+        assertEquals(1, enviados);
+        ArgumentCaptor<Notificacion> captor = ArgumentCaptor.forClass(Notificacion.class);
+        verify(notificacionRepository, times(1)).save(captor.capture());
+        assertEquals("Recordatorio", captor.getValue().getTipo());
+        assertEquals(mascota.getPropietario(), captor.getValue().getUsuario());
+        assertTrue(captor.getValue().getMensaje().contains("Firulais"));
+    }
+
+    @Test
+    @DisplayName("Recordatorios: si no hay citas próximas no se crea ninguna notificación")
+    void enviarRecordatorios_sinCitas_noCreaNada() {
+        when(citaRepository.findByFechaHoraBetween(any(LocalDateTime.class), any(LocalDateTime.class)))
+                .thenReturn(List.of());
+
+        assertEquals(0, citaService.enviarRecordatoriosDeCitas(24));
+        verify(notificacionRepository, never()).save(any(Notificacion.class));
+    }
+
+    @Test
+    @DisplayName("Recordatorios: la ventana de horas debe ser positiva")
+    void enviarRecordatorios_horasInvalidas_lanzaExcepcion() {
+        assertThrows(IllegalArgumentException.class, () -> citaService.enviarRecordatoriosDeCitas(0));
     }
 }

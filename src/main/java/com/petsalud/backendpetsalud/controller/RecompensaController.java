@@ -82,7 +82,7 @@ public class RecompensaController {
             @ApiResponse(responseCode = "403", description = "Sin permiso: el rol del usuario no permite esta operación", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorRespuesta.class),
                     examples = @ExampleObject(name = "Error 403", value = "{\"status\": 403, \"mensaje\": \"Acceso denegado: no tienes permisos para este recurso\"}")))
     })
-    @PreAuthorize("hasAnyRole('EMPLEADO','GERENTE')")
+    @PreAuthorize("hasAnyRole('VETERINARIO','ADMIN')")
     @PostMapping("/usuario/{usuarioId}")
     public ResponseEntity<EntityModel<Recompensa>> agregarRecompensa(
             @Parameter(description = "Id del cliente", example = "3") @PathVariable Long usuarioId,
@@ -134,7 +134,7 @@ public class RecompensaController {
                     examples = @ExampleObject(name = "Error 403", value = "{\"status\": 403, \"mensaje\": \"Acceso denegado: no tienes permisos para este recurso\"}"))),
             @ApiResponse(responseCode = "404", description = "El recurso solicitado no existe", content = @Content)
     })
-    @PreAuthorize("hasAnyRole('EMPLEADO','GERENTE')")
+    @PreAuthorize("hasAnyRole('VETERINARIO','ADMIN')")
     @GetMapping("/{id}")
     public ResponseEntity<EntityModel<Recompensa>> obtenerRecompensaPorId(
             @Parameter(description = "Id de la recompensa", example = "1") @PathVariable Long id) {
@@ -153,7 +153,7 @@ public class RecompensaController {
             @ApiResponse(responseCode = "403", description = "Sin permiso: el rol del usuario no permite esta operación", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorRespuesta.class),
                     examples = @ExampleObject(name = "Error 403", value = "{\"status\": 403, \"mensaje\": \"Acceso denegado: no tienes permisos para este recurso\"}")))
     })
-    @PreAuthorize("hasAnyRole('EMPLEADO','GERENTE') or @seguridad.esUsuario(authentication, #usuarioId)")
+    @PreAuthorize("hasAnyRole('VETERINARIO','ADMIN') or @seguridad.esUsuario(authentication, #usuarioId)")
     @GetMapping("/usuario/{usuarioId}")
     public ResponseEntity<CollectionModel<EntityModel<Recompensa>>> listarRecompensasPorUsuario(
             @Parameter(description = "Id del cliente", example = "3") @PathVariable Long usuarioId) {
@@ -162,7 +162,7 @@ public class RecompensaController {
     }
 
     @Operation(summary = "Eliminar una recompensa",
-            description = "Elimina una recompensa. Solo el GERENTE puede hacerlo.")
+            description = "Elimina una recompensa. Solo el ADMIN puede hacerlo.")
     @ApiResponses({
             @ApiResponse(responseCode = "204", description = "Recompensa eliminada", content = @Content),
             @ApiResponse(responseCode = "401", description = "No autenticado: token ausente, inválido o expirado", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorRespuesta.class),
@@ -170,7 +170,7 @@ public class RecompensaController {
             @ApiResponse(responseCode = "403", description = "Sin permiso: el rol del usuario no permite esta operación", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorRespuesta.class),
                     examples = @ExampleObject(name = "Error 403", value = "{\"status\": 403, \"mensaje\": \"Acceso denegado: no tienes permisos para este recurso\"}")))
     })
-    @PreAuthorize("hasRole('GERENTE')")
+    @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> eliminarRecompensa(
             @Parameter(description = "Id de la recompensa", example = "1") @PathVariable Long id) {

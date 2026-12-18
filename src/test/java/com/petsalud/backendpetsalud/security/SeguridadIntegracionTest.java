@@ -42,8 +42,8 @@ class SeguridadIntegracionTest {
     @Autowired
     private PasswordEncoder passwordEncoder;
 
-    private Usuario gerente;
-    private Usuario empleado;
+    private Usuario admin;
+    private Usuario veterinario;
     private Usuario cliente;
     private Usuario otroCliente;
     private Mascota mascotaDelCliente;
@@ -52,8 +52,8 @@ class SeguridadIntegracionTest {
     void cargarDatos() {
         mascotaRepository.deleteAll();
         usuarioRepository.deleteAll();
-        gerente = crearUsuario("gerente@test.cl", Rol.GERENTE);
-        empleado = crearUsuario("empleado@test.cl", Rol.EMPLEADO);
+        admin = crearUsuario("admin@test.cl", Rol.ADMIN);
+        veterinario = crearUsuario("veterinario@test.cl", Rol.VETERINARIO);
         cliente = crearUsuario("cliente@test.cl", Rol.CLIENTE);
         otroCliente = crearUsuario("otro@test.cl", Rol.CLIENTE);
         mascotaDelCliente = mascotaRepository.save(
@@ -89,11 +89,11 @@ class SeguridadIntegracionTest {
     void login_credencialesValidas_devuelveToken() throws Exception {
         mockMvc.perform(post("/api/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"email\":\"gerente@test.cl\",\"password\":\"" + CLAVE + "\"}"))
+                        .content("{\"email\":\"admin@test.cl\",\"password\":\"" + CLAVE + "\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.token").isNotEmpty())
                 .andExpect(jsonPath("$.tipo").value("Bearer"))
-                .andExpect(jsonPath("$.rol").value("GERENTE"));
+                .andExpect(jsonPath("$.rol").value("ADMIN"));
     }
 
     @Test
@@ -101,7 +101,7 @@ class SeguridadIntegracionTest {
     void login_credencialesInvalidas_devuelve401() throws Exception {
         mockMvc.perform(post("/api/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"email\":\"gerente@test.cl\",\"password\":\"incorrecta\"}"))
+                        .content("{\"email\":\"admin@test.cl\",\"password\":\"incorrecta\"}"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.mensaje").value("Credenciales invalidas"));
     }
@@ -147,7 +147,7 @@ class SeguridadIntegracionTest {
         mockMvc.perform(post("/api/auth/registro")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"email\":\"nuevo@test.cl\",\"password\":\"" + CLAVE
-                                + "\",\"nombre\":\"Nuevo\",\"apellido\":\"Cliente\",\"rol\":\"GERENTE\"}"))
+                                + "\",\"nombre\":\"Nuevo\",\"apellido\":\"Cliente\",\"rol\":\"ADMIN\"}"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.rol").value("CLIENTE"));
     }
@@ -201,7 +201,7 @@ class SeguridadIntegracionTest {
     @Test
     @DisplayName("Un endpoint exige el esquema Bearer: otro esquema responde 401")
     void esquemaIncorrecto_devuelve401() throws Exception {
-        String token = token(gerente).replace("Bearer ", "");
+        String token = token(admin).replace("Bearer ", "");
         mockMvc.perform(get("/api/usuarios").header("Authorization", "Token " + token))
                 .andExpect(status().isUnauthorized());
     }
@@ -216,13 +216,13 @@ class SeguridadIntegracionTest {
     // ---------------- Autorización por rol ----------------
 
     @Test
-    @DisplayName("Listar usuarios: CLIENTE y EMPLEADO reciben 403, GERENTE recibe 200")
-    void listarUsuarios_soloGerente() throws Exception {
+    @DisplayName("Listar usuarios: CLIENTE y VETERINARIO reciben 403, ADMIN recibe 200")
+    void listarUsuarios_soloAdmin() throws Exception {
         mockMvc.perform(get("/api/usuarios").header("Authorization", token(cliente)))
                 .andExpect(status().isForbidden());
-        mockMvc.perform(get("/api/usuarios").header("Authorization", token(empleado)))
+        mockMvc.perform(get("/api/usuarios").header("Authorization", token(veterinario)))
                 .andExpect(status().isForbidden());
-        mockMvc.perform(get("/api/usuarios").header("Authorization", token(gerente)))
+        mockMvc.perform(get("/api/usuarios").header("Authorization", token(admin)))
                 .andExpect(status().isOk());
     }
 
@@ -238,36 +238,36 @@ class SeguridadIntegracionTest {
     }
 
     @Test
-    @DisplayName("Un EMPLEADO puede consultar a cualquier usuario")
-    void verUsuario_empleadoPuedeConsultarCualquiera() throws Exception {
-        mockMvc.perform(get("/api/usuarios/" + cliente.getId()).header("Authorization", token(empleado)))
+    @DisplayName("Un VETERINARIO puede consultar a cualquier usuario")
+    void verUsuario_veterinarioPuedeConsultarCualquiera() throws Exception {
+        mockMvc.perform(get("/api/usuarios/" + cliente.getId()).header("Authorization", token(veterinario)))
                 .andExpect(status().isOk());
     }
 
     @Test
-    @DisplayName("Productos: CLIENTE no crea (403), EMPLEADO crea (201)")
+    @DisplayName("Productos: CLIENTE no crea (403), VETERINARIO crea (201)")
     void crearProducto_soloPersonal() throws Exception {
         String nombre = "Collar-" + System.nanoTime();
         mockMvc.perform(post("/api/productos").header("Authorization", token(cliente))
                         .contentType(MediaType.APPLICATION_JSON).content(productoJson(nombre)))
                 .andExpect(status().isForbidden());
-        mockMvc.perform(post("/api/productos").header("Authorization", token(empleado))
+        mockMvc.perform(post("/api/productos").header("Authorization", token(veterinario))
                         .contentType(MediaType.APPLICATION_JSON).content(productoJson(nombre)))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.nombre").value(nombre));
     }
 
     @Test
-    @DisplayName("Productos: EMPLEADO no elimina (403), GERENTE elimina (204)")
-    void eliminarProducto_soloGerente() throws Exception {
-        MvcResult creado = mockMvc.perform(post("/api/productos").header("Authorization", token(empleado))
+    @DisplayName("Productos: VETERINARIO no elimina (403), ADMIN elimina (204)")
+    void eliminarProducto_soloAdmin() throws Exception {
+        MvcResult creado = mockMvc.perform(post("/api/productos").header("Authorization", token(veterinario))
                         .contentType(MediaType.APPLICATION_JSON).content(productoJson("Eliminable-" + System.nanoTime())))
                 .andExpect(status().isCreated()).andReturn();
         Number id = JsonPath.read(creado.getResponse().getContentAsString(), "$.id");
 
-        mockMvc.perform(delete("/api/productos/" + id.longValue()).header("Authorization", token(empleado)))
+        mockMvc.perform(delete("/api/productos/" + id.longValue()).header("Authorization", token(veterinario)))
                 .andExpect(status().isForbidden());
-        mockMvc.perform(delete("/api/productos/" + id.longValue()).header("Authorization", token(gerente)))
+        mockMvc.perform(delete("/api/productos/" + id.longValue()).header("Authorization", token(admin)))
                 .andExpect(status().isNoContent());
     }
 
@@ -279,11 +279,11 @@ class SeguridadIntegracionTest {
     }
 
     @Test
-    @DisplayName("Ventas globales: CLIENTE recibe 403 y GERENTE recibe 200")
-    void listarVentas_soloGerente() throws Exception {
+    @DisplayName("Ventas globales: CLIENTE recibe 403 y ADMIN recibe 200")
+    void listarVentas_soloAdmin() throws Exception {
         mockMvc.perform(get("/api/ventas").header("Authorization", token(cliente)))
                 .andExpect(status().isForbidden());
-        mockMvc.perform(get("/api/ventas").header("Authorization", token(gerente)))
+        mockMvc.perform(get("/api/ventas").header("Authorization", token(admin)))
                 .andExpect(status().isOk());
     }
 
@@ -322,6 +322,93 @@ class SeguridadIntegracionTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"descripcion\":\"x\",\"diagnostico\":\"y\"}"))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @DisplayName("Expedientes: un VETERINARIO con un registro completo recibe 201 y la ubicación del recurso")
+    void crearExpediente_veterinarioRegistroCompleto_recibe201() throws Exception {
+        mockMvc.perform(post("/api/expedientes")
+                        .param("mascotaId", mascotaDelCliente.getId().toString())
+                        .param("veterinarioId", veterinario.getId().toString())
+                        .header("Authorization", token(veterinario))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"descripcion\":\"Control anual\",\"diagnostico\":\"Sano\",\"tratamiento\":\"Vacuna antirrabica\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(header().exists("Location"))
+                .andExpect(jsonPath("$.tratamiento").value("Vacuna antirrabica"));
+    }
+
+    @Test
+    @DisplayName("Expedientes: un registro sin tratamiento se rechaza con 400 y un mensaje claro")
+    void crearExpediente_sinTratamiento_recibe400() throws Exception {
+        mockMvc.perform(post("/api/expedientes")
+                        .param("mascotaId", mascotaDelCliente.getId().toString())
+                        .param("veterinarioId", veterinario.getId().toString())
+                        .header("Authorization", token(veterinario))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"descripcion\":\"Control anual\",\"diagnostico\":\"Sano\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.mensaje").value("El tratamiento del registro es obligatorio"));
+    }
+
+    @Test
+    @DisplayName("Expedientes: un CLIENTE tampoco puede consultar el listado general (403)")
+    void listarExpedientes_clienteRecibe403() throws Exception {
+        mockMvc.perform(get("/api/expedientes").header("Authorization", token(cliente)))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @DisplayName("Reportes: solo el ADMIN ve los productos más vendidos y la reposición sugerida")
+    void reportes_soloAdmin() throws Exception {
+        mockMvc.perform(get("/api/reportes/productos-mas-vendidos").header("Authorization", token(cliente)))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/reportes/productos-mas-vendidos").header("Authorization", token(veterinario)))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/reportes/productos-mas-vendidos").header("Authorization", token(admin)))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/api/reportes/reposicion-sugerida").header("Authorization", token(cliente)))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/reportes/reposicion-sugerida").header("Authorization", token(admin)))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    @DisplayName("Reportes: un parámetro inválido responde 400 con el esquema uniforme de error")
+    void reportes_limiteInvalido_recibe400() throws Exception {
+        mockMvc.perform(get("/api/reportes/productos-mas-vendidos").param("limite", "0")
+                        .header("Authorization", token(admin)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400));
+    }
+
+    @Test
+    @DisplayName("Recordatorios: el CLIENTE no puede dispararlos (403) y el VETERINARIO sí (200)")
+    void recordatorios_soloPersonal() throws Exception {
+        mockMvc.perform(post("/api/recordatorios/citas").header("Authorization", token(cliente)))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post("/api/recordatorios/citas").param("horas", "24")
+                        .header("Authorization", token(veterinario)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.horas").value(24));
+    }
+
+    @Test
+    @DisplayName("Fidelización: al comprar, el cliente recibe puntos automáticamente")
+    void venta_otorgaPuntosAlCliente() throws Exception {
+        MvcResult creado = mockMvc.perform(post("/api/productos").header("Authorization", token(veterinario))
+                        .contentType(MediaType.APPLICATION_JSON).content(productoJson("Collar premium")))
+                .andExpect(status().isCreated()).andReturn();
+        Number id = JsonPath.read(creado.getResponse().getContentAsString(), "$.id");
+
+        mockMvc.perform(post("/api/ventas").param("usuarioId", cliente.getId().toString())
+                        .header("Authorization", token(cliente))
+                        .contentType(MediaType.APPLICATION_JSON).content("[" + id.longValue() + "]"))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(get("/api/recompensas/usuario/" + cliente.getId()).header("Authorization", token(cliente)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$._embedded.recompensas[0].puntos").value(5));
     }
 
     @Test

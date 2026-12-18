@@ -2,15 +2,18 @@ package com.petsalud.backendpetsalud.service;
 
 import com.petsalud.backendpetsalud.entity.Cita;
 import com.petsalud.backendpetsalud.entity.Mascota;
+import com.petsalud.backendpetsalud.entity.Notificacion;
 import com.petsalud.backendpetsalud.entity.Rol;
 import com.petsalud.backendpetsalud.entity.Usuario;
 import com.petsalud.backendpetsalud.repository.CitaRepository;
 import com.petsalud.backendpetsalud.repository.MascotaRepository;
+import com.petsalud.backendpetsalud.repository.NotificacionRepository;
 import com.petsalud.backendpetsalud.repository.UsuarioRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Optional;
 
@@ -31,6 +34,9 @@ public class CitaServiceImpl implements CitaService {
     @Autowired
     private UsuarioRepository usuarioRepository;
 
+    @Autowired
+    private NotificacionRepository notificacionRepository;
+
     @Override
     public Cita agendarCita(Long mascotaId, Long veterinarioId, LocalDateTime fechaHora, String motivo) {
         if (fechaHora == null || !fechaHora.isAfter(LocalDateTime.now())) {
@@ -46,8 +52,8 @@ public class CitaServiceImpl implements CitaService {
         Usuario veterinario = usuarioRepository.findById(veterinarioId)
                 .orElseThrow(() -> new IllegalArgumentException("Veterinario no encontrado"));
 
-        // Solo el personal con rol EMPLEADO (veterinario) puede atender citas
-        if (veterinario.getRol() != Rol.EMPLEADO) {
+        // Solo el personal con rol VETERINARIO (veterinario) puede atender citas
+        if (veterinario.getRol() != Rol.VETERINARIO) {
             throw new IllegalArgumentException("El usuario indicado no es un veterinario");
         }
 
@@ -113,5 +119,31 @@ public class CitaServiceImpl implements CitaService {
     @Override
     public List<Cita> listarCitasEntreFechas(LocalDateTime inicio, LocalDateTime fin) {
         return citaRepository.findByFechaHoraBetween(inicio, fin);
+    }
+
+    @Override
+    public int enviarRecordatoriosDeCitas(int horas) {
+        if (horas <= 0) {
+            throw new IllegalArgumentException("Las horas del recordatorio deben ser mayores que cero");
+        }
+        LocalDateTime ahora = LocalDateTime.now();
+        DateTimeFormatter formato = DateTimeFormatter.ofPattern("dd-MM-yyyy HH:mm");
+        int enviados = 0;
+        for (Cita cita : citaRepository.findByFechaHoraBetween(ahora, ahora.plusHours(horas))) {
+            if (!AGENDADA.equals(cita.getEstado()) || cita.getMascota() == null
+                    || cita.getMascota().getPropietario() == null) {
+                continue;
+            }
+            notificacionRepository.save(Notificacion.builder()
+                    .usuario(cita.getMascota().getPropietario())
+                    .tipo("Recordatorio")
+                    .leida(false)
+                    .fecha(ahora)
+                    .mensaje("Recordatorio: " + cita.getMascota().getNombre() + " tiene una cita el "
+                            + cita.getFechaHora().format(formato) + " (" + cita.getMotivo() + ")")
+                    .build());
+            enviados++;
+        }
+        return enviados;
     }
 }

@@ -1,5 +1,6 @@
 package com.petsalud.backendpetsalud.service;
 
+import com.petsalud.backendpetsalud.dto.ReposicionResponse;
 import com.petsalud.backendpetsalud.entity.Producto;
 
 import java.util.List;
@@ -13,4 +14,7 @@ public interface ProductoService {
     List<Producto> listarProductos();
     List<Producto> listarProductosPorCategoria(String categoria);
     List<Producto> listarProductosConStockBajo(Integer cantidad);
+
+    /** Pedido sugerido a proveedores: productos bajo el umbral y unidades para volver a la meta de stock. */
+    List<ReposicionResponse> sugerirReposicion(int umbral, int meta);
 }

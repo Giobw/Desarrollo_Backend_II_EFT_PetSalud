@@ -31,13 +31,13 @@ class JwtUtilTest {
     @Test
     @DisplayName("Un token generado contiene el email y el rol del usuario")
     void generarToken_incluyeEmailYRol() {
-        String token = jwtUtil.generarToken("gerente@petsalud.cl", "GERENTE");
+        String token = jwtUtil.generarToken("admin@petsalud.cl", "ADMIN");
 
         Claims claims = jwtUtil.validarYObtenerClaims(token);
 
-        assertEquals("gerente@petsalud.cl", claims.getSubject());
-        assertEquals("GERENTE", claims.get("rol", String.class));
-        assertEquals("gerente@petsalud.cl", jwtUtil.obtenerEmail(token));
+        assertEquals("admin@petsalud.cl", claims.getSubject());
+        assertEquals("ADMIN", claims.get("rol", String.class));
+        assertEquals("admin@petsalud.cl", jwtUtil.obtenerEmail(token));
     }
 
     @Test
@@ -62,7 +62,7 @@ class JwtUtilTest {
     @Test
     @DisplayName("Seguridad: un token firmado con otra clave es rechazado")
     void validar_tokenDeOtraClave_lanzaExcepcion() {
-        String tokenAjeno = new JwtUtil(SECRETO_B, 3_600_000L).generarToken("a@petsalud.cl", "GERENTE");
+        String tokenAjeno = new JwtUtil(SECRETO_B, 3_600_000L).generarToken("a@petsalud.cl", "ADMIN");
 
         assertThrows(JwtException.class, () -> jwtUtil.validarYObtenerClaims(tokenAjeno));
     }

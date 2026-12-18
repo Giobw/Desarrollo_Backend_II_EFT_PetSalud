@@ -35,11 +35,11 @@ class UsuarioDetailsTest {
     @Test
     @DisplayName("El rol se expone como autoridad con el prefijo ROLE_")
     void authorities_prefijoRole() {
-        UserDetails details = new UsuarioDetails(usuario(Rol.GERENTE));
+        UserDetails details = new UsuarioDetails(usuario(Rol.ADMIN));
 
         assertEquals(1, details.getAuthorities().size());
         GrantedAuthority autoridad = details.getAuthorities().iterator().next();
-        assertEquals("ROLE_GERENTE", autoridad.getAuthority());
+        assertEquals("ROLE_ADMIN", autoridad.getAuthority());
     }
 
     @Test
@@ -55,7 +55,7 @@ class UsuarioDetailsTest {
     @Test
     @DisplayName("La cuenta está habilitada y sin vencimientos")
     void cuentaHabilitada() {
-        UsuarioDetails details = new UsuarioDetails(usuario(Rol.EMPLEADO));
+        UsuarioDetails details = new UsuarioDetails(usuario(Rol.VETERINARIO));
 
         assertTrue(details.isEnabled());
         assertTrue(details.isAccountNonExpired());
@@ -66,12 +66,12 @@ class UsuarioDetailsTest {
     @Test
     @DisplayName("Carga un usuario existente por email")
     void loadUserByUsername_existente() {
-        when(usuarioRepository.findByEmail("usuario@petsalud.cl")).thenReturn(Optional.of(usuario(Rol.EMPLEADO)));
+        when(usuarioRepository.findByEmail("usuario@petsalud.cl")).thenReturn(Optional.of(usuario(Rol.VETERINARIO)));
 
         UserDetails details = usuarioDetailsService.loadUserByUsername("usuario@petsalud.cl");
 
         assertEquals("usuario@petsalud.cl", details.getUsername());
-        assertEquals("ROLE_EMPLEADO", details.getAuthorities().iterator().next().getAuthority());
+        assertEquals("ROLE_VETERINARIO", details.getAuthorities().iterator().next().getAuthority());
     }
 
     @Test

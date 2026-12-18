@@ -43,6 +43,6 @@ public class Cita {
 
     @ManyToOne
     @JoinColumn(name = "veterinario_id")
-    @Schema(description = "Veterinario (usuario con rol EMPLEADO)", accessMode = Schema.AccessMode.READ_ONLY)
+    @Schema(description = "Veterinario (usuario con rol VETERINARIO)", accessMode = Schema.AccessMode.READ_ONLY)
     private Usuario veterinario;
 }

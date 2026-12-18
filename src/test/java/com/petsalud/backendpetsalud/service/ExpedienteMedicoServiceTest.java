@@ -45,7 +45,7 @@ class ExpedienteMedicoServiceTest {
     @BeforeEach
     void setUp() {
         mascota = Mascota.builder().id(10L).nombre("Luna").especie("Gato").build();
-        veterinario = Usuario.builder().id(20L).email("vet@petsalud.cl").rol(Rol.EMPLEADO).build();
+        veterinario = Usuario.builder().id(20L).email("vet@petsalud.cl").rol(Rol.VETERINARIO).build();
 
         when(mascotaRepository.findById(10L)).thenReturn(Optional.of(mascota));
         when(usuarioRepository.findById(20L)).thenReturn(Optional.of(veterinario));
@@ -119,6 +119,40 @@ class ExpedienteMedicoServiceTest {
         IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
                 () -> expedienteService.agregarRegistro(10L, 20L, registro));
         assertEquals("El diagnóstico del registro es obligatorio", ex.getMessage());
+    }
+
+    @Test
+    @DisplayName("Expediente sin tratamiento: se rechaza y no se guarda nada")
+    void agregarRegistro_sinTratamiento_lanzaExcepcionYNoGuarda() {
+        ExpedienteMedico registro = ExpedienteMedico.builder()
+                .descripcion("Control anual").diagnostico("Sano").build();
+
+        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
+                () -> expedienteService.agregarRegistro(10L, 20L, registro));
+        assertEquals("El tratamiento del registro es obligatorio", ex.getMessage());
+        verify(expedienteMedicoRepository, never()).save(any(ExpedienteMedico.class));
+    }
+
+    @Test
+    @DisplayName("Expediente con tratamiento en blanco: también se rechaza")
+    void agregarRegistro_tratamientoEnBlanco_lanzaExcepcion() {
+        ExpedienteMedico registro = ExpedienteMedico.builder()
+                .descripcion("Control anual").diagnostico("Sano").tratamiento("   ").build();
+
+        assertThrows(IllegalArgumentException.class,
+                () -> expedienteService.agregarRegistro(10L, 20L, registro));
+        verify(expedienteMedicoRepository, never()).save(any(ExpedienteMedico.class));
+    }
+
+    @Test
+    @DisplayName("Un administrador no puede firmar como veterinario en el expediente")
+    void agregarRegistro_usuarioAdmin_lanzaExcepcion() {
+        Usuario admin = Usuario.builder().id(40L).email("admin@petsalud.cl").rol(Rol.ADMIN).build();
+        when(usuarioRepository.findById(40L)).thenReturn(Optional.of(admin));
+
+        assertThrows(IllegalArgumentException.class,
+                () -> expedienteService.agregarRegistro(10L, 40L, registroCompleto()));
+        verify(expedienteMedicoRepository, never()).save(any(ExpedienteMedico.class));
     }
 
     @Test

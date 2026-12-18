@@ -45,7 +45,7 @@ public class CitaController {
     }
 
     @Operation(summary = "Agendar una cita",
-            description = "Crea una cita en estado Agendada para una mascota y un veterinario (usuario con rol EMPLEADO). Valida que la fecha sea futura, que el motivo no esté vacío y que el veterinario no tenga otra cita agendada a la misma hora. Un CLIENTE solo puede agendar para sus propias mascotas.")
+            description = "Crea una cita en estado Agendada para una mascota y un veterinario (usuario con rol VETERINARIO). Valida que la fecha sea futura, que el motivo no esté vacío y que el veterinario no tenga otra cita agendada a la misma hora. Un CLIENTE solo puede agendar para sus propias mascotas.")
     @ApiResponses({
             @ApiResponse(responseCode = "201", description = "Cita creada. El encabezado Location apunta al recurso y la respuesta incluye enlaces HATEOAS",
                     content = @Content(mediaType = "application/hal+json",
@@ -74,12 +74,12 @@ public class CitaController {
   },
   "veterinario": {
     "id": 2,
-    "email": "empleado@petsalud.cl",
+    "email": "veterinario@petsalud.cl",
     "nombre": "Esteban",
-    "apellido": "Empleado",
+    "apellido": "Veterinario",
     "telefono": null,
     "direccion": null,
-    "rol": "EMPLEADO"
+    "rol": "VETERINARIO"
   },
   "_links": {
     "self": {
@@ -120,11 +120,11 @@ public class CitaController {
             @ApiResponse(responseCode = "403", description = "Sin permiso: el rol del usuario no permite esta operación", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorRespuesta.class),
                     examples = @ExampleObject(name = "Error 403", value = "{\"status\": 403, \"mensaje\": \"Acceso denegado: no tienes permisos para este recurso\"}")))
     })
-    @PreAuthorize("hasAnyRole('EMPLEADO','GERENTE') or @seguridad.esPropietarioMascota(authentication, #mascotaId)")
+    @PreAuthorize("hasAnyRole('VETERINARIO','ADMIN') or @seguridad.esPropietarioMascota(authentication, #mascotaId)")
     @PostMapping
     public ResponseEntity<EntityModel<Cita>> agendarCita(
             @Parameter(description = "Id de la mascota", example = "1") @RequestParam Long mascotaId,
-            @Parameter(description = "Id del veterinario (usuario con rol EMPLEADO)", example = "2") @RequestParam Long veterinarioId,
+            @Parameter(description = "Id del veterinario (usuario con rol VETERINARIO)", example = "2") @RequestParam Long veterinarioId,
             @Parameter(description = "Fecha y hora en formato ISO 8601; debe ser futura", example = "2026-12-20T10:30:00") @RequestParam String fechaHora,
             @Parameter(description = "Motivo de la consulta", example = "Control anual y vacunación") @RequestParam String motivo) {
         LocalDateTime fechaHoraParsed = LocalDateTime.parse(fechaHora);
@@ -166,12 +166,12 @@ public class CitaController {
         },
         "veterinario": {
           "id": 2,
-          "email": "empleado@petsalud.cl",
+          "email": "veterinario@petsalud.cl",
           "nombre": "Esteban",
-          "apellido": "Empleado",
+          "apellido": "Veterinario",
           "telefono": null,
           "direccion": null,
-          "rol": "EMPLEADO"
+          "rol": "VETERINARIO"
         },
         "_links": {
           "self": {
@@ -218,7 +218,7 @@ public class CitaController {
             @ApiResponse(responseCode = "403", description = "Sin permiso: el rol del usuario no permite esta operación", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorRespuesta.class),
                     examples = @ExampleObject(name = "Error 403", value = "{\"status\": 403, \"mensaje\": \"Acceso denegado: no tienes permisos para este recurso\"}")))
     })
-    @PreAuthorize("hasAnyRole('EMPLEADO','GERENTE')")
+    @PreAuthorize("hasAnyRole('VETERINARIO','ADMIN')")
     @GetMapping
     public ResponseEntity<CollectionModel<EntityModel<Cita>>> listarTodasLasCitas() {
         return ResponseEntity.ok(coleccion(citaService.listarTodasLasCitas(),
@@ -255,12 +255,12 @@ public class CitaController {
   },
   "veterinario": {
     "id": 2,
-    "email": "empleado@petsalud.cl",
+    "email": "veterinario@petsalud.cl",
     "nombre": "Esteban",
-    "apellido": "Empleado",
+    "apellido": "Veterinario",
     "telefono": null,
     "direccion": null,
-    "rol": "EMPLEADO"
+    "rol": "VETERINARIO"
   },
   "_links": {
     "self": {
@@ -300,7 +300,7 @@ public class CitaController {
                     examples = @ExampleObject(name = "Error 403", value = "{\"status\": 403, \"mensaje\": \"Acceso denegado: no tienes permisos para este recurso\"}"))),
             @ApiResponse(responseCode = "404", description = "El recurso solicitado no existe", content = @Content)
     })
-    @PreAuthorize("hasAnyRole('EMPLEADO','GERENTE')")
+    @PreAuthorize("hasAnyRole('VETERINARIO','ADMIN')")
     @GetMapping("/{id}")
     public ResponseEntity<EntityModel<Cita>> obtenerCitaPorId(
             @Parameter(description = "Id de la cita", example = "1") @PathVariable Long id) {
@@ -321,7 +321,7 @@ public class CitaController {
             @ApiResponse(responseCode = "403", description = "Sin permiso: el rol del usuario no permite esta operación", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorRespuesta.class),
                     examples = @ExampleObject(name = "Error 403", value = "{\"status\": 403, \"mensaje\": \"Acceso denegado: no tienes permisos para este recurso\"}")))
     })
-    @PreAuthorize("hasAnyRole('EMPLEADO','GERENTE')")
+    @PreAuthorize("hasAnyRole('VETERINARIO','ADMIN')")
     @PutMapping("/{id}/estado")
     public ResponseEntity<EntityModel<Cita>> actualizarEstadoCita(
             @Parameter(description = "Id de la cita", example = "1") @PathVariable Long id,
@@ -341,7 +341,7 @@ public class CitaController {
             @ApiResponse(responseCode = "403", description = "Sin permiso: el rol del usuario no permite esta operación", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorRespuesta.class),
                     examples = @ExampleObject(name = "Error 403", value = "{\"status\": 403, \"mensaje\": \"Acceso denegado: no tienes permisos para este recurso\"}")))
     })
-    @PreAuthorize("hasAnyRole('EMPLEADO','GERENTE')")
+    @PreAuthorize("hasAnyRole('VETERINARIO','ADMIN')")
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> cancelarCita(
             @Parameter(description = "Id de la cita", example = "1") @PathVariable Long id) {
@@ -358,7 +358,7 @@ public class CitaController {
             @ApiResponse(responseCode = "403", description = "Sin permiso: el rol del usuario no permite esta operación", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorRespuesta.class),
                     examples = @ExampleObject(name = "Error 403", value = "{\"status\": 403, \"mensaje\": \"Acceso denegado: no tienes permisos para este recurso\"}")))
     })
-    @PreAuthorize("hasAnyRole('EMPLEADO','GERENTE') or @seguridad.esPropietarioMascota(authentication, #mascotaId)")
+    @PreAuthorize("hasAnyRole('VETERINARIO','ADMIN') or @seguridad.esPropietarioMascota(authentication, #mascotaId)")
     @GetMapping("/mascota/{mascotaId}")
     public ResponseEntity<CollectionModel<EntityModel<Cita>>> listarCitasPorMascota(
             @Parameter(description = "Id de la mascota", example = "1") @PathVariable Long mascotaId) {
@@ -375,7 +375,7 @@ public class CitaController {
             @ApiResponse(responseCode = "403", description = "Sin permiso: el rol del usuario no permite esta operación", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorRespuesta.class),
                     examples = @ExampleObject(name = "Error 403", value = "{\"status\": 403, \"mensaje\": \"Acceso denegado: no tienes permisos para este recurso\"}")))
     })
-    @PreAuthorize("hasAnyRole('EMPLEADO','GERENTE')")
+    @PreAuthorize("hasAnyRole('VETERINARIO','ADMIN')")
     @GetMapping("/veterinario/{veterinarioId}")
     public ResponseEntity<CollectionModel<EntityModel<Cita>>> listarCitasPorVeterinario(
             @Parameter(description = "Id del veterinario", example = "2") @PathVariable Long veterinarioId) {
@@ -394,7 +394,7 @@ public class CitaController {
             @ApiResponse(responseCode = "403", description = "Sin permiso: el rol del usuario no permite esta operación", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorRespuesta.class),
                     examples = @ExampleObject(name = "Error 403", value = "{\"status\": 403, \"mensaje\": \"Acceso denegado: no tienes permisos para este recurso\"}")))
     })
-    @PreAuthorize("hasAnyRole('EMPLEADO','GERENTE')")
+    @PreAuthorize("hasAnyRole('VETERINARIO','ADMIN')")
     @GetMapping("/entre-fechas")
     public ResponseEntity<CollectionModel<EntityModel<Cita>>> listarCitasEntreFechas(
             @Parameter(description = "Inicio del rango (ISO 8601)", example = "2026-12-01T00:00:00") @RequestParam String inicio,

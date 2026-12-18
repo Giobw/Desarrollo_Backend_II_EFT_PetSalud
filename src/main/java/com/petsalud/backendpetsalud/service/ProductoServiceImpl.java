@@ -1,5 +1,6 @@
 package com.petsalud.backendpetsalud.service;
 
+import com.petsalud.backendpetsalud.dto.ReposicionResponse;
 import com.petsalud.backendpetsalud.entity.Producto;
 import com.petsalud.backendpetsalud.repository.ProductoRepository;
 import com.petsalud.backendpetsalud.service.ProductoService;
@@ -60,5 +61,21 @@ public class ProductoServiceImpl implements ProductoService {
     @Override
     public List<Producto> listarProductosConStockBajo(Integer cantidad) {
         return productoRepository.findByStockLessThan(cantidad);
+    }
+
+    @Override
+    public List<ReposicionResponse> sugerirReposicion(int umbral, int meta) {
+        if (umbral <= 0) {
+            throw new IllegalArgumentException("El umbral de stock debe ser mayor que cero");
+        }
+        if (meta <= umbral) {
+            throw new IllegalArgumentException("La meta de stock debe ser mayor que el umbral");
+        }
+        return productoRepository.findByStockLessThan(umbral).stream()
+                .map(p -> {
+                    int stock = p.getStock() == null ? 0 : p.getStock();
+                    return new ReposicionResponse(p.getId(), p.getNombre(), stock, meta - stock);
+                })
+                .collect(java.util.stream.Collectors.toList());
     }
 }
