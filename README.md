@@ -7,6 +7,16 @@ Backend Spring Boot 3.3 / Java 17 / MySQL con autenticación JWT, autorización 
 - **Actividad:** Evaluación Final Transversal (EFT, semana 9): integración de microservicios, seguridad, pruebas y documentación
 - **Autor:** Giovanni Bencini
 
+## Entrega EFT S9
+
+| Entregable | Ubicación |
+|---|---|
+| **Video de la presentación (Kaltura, 9:36)** | [`docs/EFT_S9_Video_Giovanni_Bencini.mp4`](docs/EFT_S9_Video_Giovanni_Bencini.mp4) |
+| **Informe en PDF** | [`EFT_S9_Informe_PetSalud_Giovanni_Bencini.pdf`](EFT_S9_Informe_PetSalud_Giovanni_Bencini.pdf) |
+| Código fuente | [`src/main`](src/main) |
+| Pruebas (185, 0 fallos, cobertura JaCoCo 86 %) | [`src/test`](src/test) |
+| Documentación OpenAPI y colecciones de Postman | [`docs/`](docs) |
+
 ## Contenido
 
 1. [Roles](#roles)
@@ -119,8 +129,9 @@ Para ejecutarlas **no hace falta MySQL ni Docker**: el perfil `test` usa una bas
 
 | Resumen | Valor |
 |---|---|
-| Pruebas | Suite completa: servicios, entidades, seguridad, documentación y HATEOAS (ver `target/surefire-reports/`) |
-| Cobertura | Se mide con JaCoCo: abrir `target/site/jacoco/index.html` después de ejecutar las pruebas |
+| Pruebas | 185 pruebas, 0 fallos y 0 errores: servicios, entidades, seguridad, documentación y HATEOAS (ver `target/surefire-reports/`) |
+| Cobertura | JaCoCo: 86 % de instrucciones y 79 % de ramas; seguridad 98 %, servicios 86 % (abrir `target/site/jacoco/index.html`) |
+| Postman | Validación de enlaces y flujo completo: 141 pruebas pasadas; seguridad: 17 pruebas pasadas |
 
 Qué valida cada paquete de pruebas:
 
@@ -147,5 +158,5 @@ src/main/java/com/petsalud/backendpetsalud
 ├── security      JWT, filtro, reglas de propiedad y monitoreo de intentos
 └── service       Lógica de negocio
 src/test          Pruebas unitarias y de integración (JUnit 5, Mockito, MockMvc)
-docs              Colecciones de Postman, guía de pruebas (PRUEBAS.md) y guía OpenAPI/HATEOAS (OPENAPI.md)
+docs              Video de la presentación, colecciones de Postman, guía de pruebas (PRUEBAS.md) y guía OpenAPI/HATEOAS (OPENAPI.md)
 ```
